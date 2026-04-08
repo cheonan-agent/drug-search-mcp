@@ -89,11 +89,13 @@ export function createMcpServer(bindings: McpBindings): McpServer {
             }
 
             return {
-                content: [],
+                content: [
+                    {
+                        type: "text",
+                        text: JSON.stringify(results, null, 2),
+                    },
+                ],
                 isError: false,
-                structuredContent: {
-                    results,
-                } satisfies z.output<typeof searchDrugsOutputSchema>,
             };
         }
     );
@@ -148,11 +150,13 @@ export function createMcpServer(bindings: McpBindings): McpServer {
                 if (permDetail) {
                     const detail = transformPermissionToDetail(permDetail);
                     return {
-                        content: [],
+                        content: [
+                            {
+                                type: "text",
+                                text: JSON.stringify(detail, null, 2),
+                            },
+                        ],
                         isError: false,
-                        structuredContent: {
-                            detail,
-                        } satisfies z.output<typeof readDrugDetailOutputSchema>,
                     };
                 }
             } catch (e) {

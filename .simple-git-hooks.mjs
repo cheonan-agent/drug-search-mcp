@@ -1,6 +1,3 @@
-// @ts-nocheck
-import simpleGitHooks from "simple-git-hooks";
-
-simpleGitHooks({
+export default {
     "pre-commit": "pnpm run pre-commit",
-});
+};
