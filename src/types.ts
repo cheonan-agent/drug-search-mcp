@@ -82,8 +82,8 @@ export const PermissionDrugDetailItemSchema = z.object({
     BIZRNO: z.string().nullable().optional(),
     RARE_DRUG_YN: z.string().nullable().optional(),
     MAIN_ITEM_INGR: z.string().nullable().optional(), // Active Ingredient
-    VALID_TERM: z.string().nullable().optional(), // Validity Term (guessed common field, might not be in user table but often present)
-    EE_DOC_DATA: z.string().nullable().optional(), // XML/Doc data for efficacy? (Common in these APIs)
+    VALID_TERM: z.string().nullable().optional(), // Validity Term
+    EE_DOC_DATA: z.string().nullable().optional(), // XML/Doc data for efficacy
     UD_DOC_DATA: z.string().nullable().optional(), // Usage doc
     NB_DOC_DATA: z.string().nullable().optional(), // Caution doc
 });

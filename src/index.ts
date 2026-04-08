@@ -1,20 +1,48 @@
+import { createMcpServer } from "./route";
 import { StreamableHTTPTransport } from "@hono/mcp";
 import { Hono } from "hono";
-import { createMcp } from "./mcp";
-import type { Bindings } from "./types";
+import type { McpBindings } from "./route";
 
-const app = new Hono<{ Bindings: Bindings }>();
+/**
+ * @fileoverview
+ * This is the main entry point of the Hono application. It sets up the routing
+ * and middleware for the application.
+ * Don't make this file too large. If you need to add more routes, create
+ * separate route files and import them here.
+ */
 
-app.all("/mcp", async (c) => {
-    const mcp = createMcp(c.env);
-    const transport = new StreamableHTTPTransport({
-        sessionIdGenerator: undefined,
+const app = new Hono<{ Bindings: McpBindings }>()
+    .use("*", async (c, next) => {
+        // CORS allow all
+        const requestedOrigin = c.req.header("Origin");
+        if (requestedOrigin) {
+            c.header("Access-Control-Allow-Origin", requestedOrigin);
+        }
+        c.header(
+            "Access-Control-Allow-Methods",
+            "GET, POST, PUT, DELETE, PATCH"
+        );
+        const requestedHeaders = c.req.header("Access-Control-Request-Headers");
+        if (requestedHeaders) {
+            c.header("Access-Control-Allow-Headers", requestedHeaders);
+            c.header("Access-Control-Expose-Headers", requestedHeaders);
+        }
+        if (c.req.method === "OPTIONS") {
+            c.status(204);
+            return c.newResponse(null);
+        }
+        return next();
+    })
+    .all("/mcp", async (c) => {
+        const mcpServer = createMcpServer(c.env);
+        const transport = new StreamableHTTPTransport();
+        await mcpServer.connect(transport);
+        return transport.handleRequest(c);
+    })
+    .get("/", (c) => {
+        return c.text(
+            "Korea Drug Info MCP Server. Use /mcp endpoint for MCP connections."
+        );
     });
-    // transport.handleRequest is a handler, but here we use it to delegate
-    await mcp.connect(transport);
-    return transport.handleRequest(c);
-});
-
-app.get("/", (c) => c.text("Korea Drug Info MCP Server"));
 
 export default app;

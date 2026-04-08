@@ -1,0 +1,4 @@
+# Not containing useful information
+pnpm-lock.yaml -diff
+# Too large to diff
+tests/markdowntestdata/*.xml -diff
