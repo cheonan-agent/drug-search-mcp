@@ -17,10 +17,10 @@ const searchResult = await client.callTool({
 console.log("🔍 search_drugs:", JSON.stringify(searchResult, null, 2));
 
 // 검색 결과에서 첫 번째 id 추출
-const content = searchResult.structuredContent as z.output<
+const content = JSON.parse(searchResult.content?.[0]?.text || "[]") as z.output<
     typeof searchDrugsOutputSchema
 >;
-const data = content.results[0]!;
+const data = content[0]!;
 const firstId = data.id;
 console.log("첫 번째 id:", firstId);
 

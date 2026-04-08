@@ -37,7 +37,19 @@ const app = new Hono<{ Bindings: McpBindings }>()
         const mcpServer = createMcpServer(c.env);
         const transport = new StreamableHTTPTransport();
         await mcpServer.connect(transport);
-        return transport.handleRequest(c);
+        const response = await transport.handleRequest(c);
+        if (!response) {
+            return;
+        }
+        // 응답 body의 유니코드 이스케이프만 디코딩
+        const text = await response.text();
+        const decoded = text.replace(/\\u([0-9a-fA-F]{4})/g, (_, code) =>
+            String.fromCharCode(parseInt(code, 16))
+        );
+        return new Response(decoded, {
+            status: response.status,
+            headers: response.headers,
+        });
     })
     .get("/", (c) => {
         return c.text(
