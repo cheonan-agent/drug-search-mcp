@@ -4,13 +4,13 @@
     "name": "drug-search-mcp",
     "compatibility_date": "2026-03-17",
     "main": "./src/index.ts",
-    "send_metrics": false,
+    "send_metrics": true,
     "observability": {
-        "enabled": true
+        "enabled": true,
     },
     "env": {
         "prod": {
-            "name": "drug-search-mcp"
-        }
-    }
+            "name": "drug-search-mcp",
+        },
+    },
 }
