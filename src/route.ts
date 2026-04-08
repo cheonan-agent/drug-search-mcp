@@ -38,7 +38,7 @@ export function createMcpServer(bindings: McpBindings): McpServer {
         "search_drugs",
         {
             inputSchema: searchDrugsInputSchema,
-            outputSchema: searchDrugsOutputSchema,
+            //outputSchema: searchDrugsOutputSchema,
             annotations: {
                 destructiveHint: false,
                 idempotentHint: true,
@@ -106,7 +106,7 @@ export function createMcpServer(bindings: McpBindings): McpServer {
         "read_drug_detail",
         {
             inputSchema: readDrugDetailInputSchema,
-            outputSchema: readDrugDetailOutputSchema,
+            //outputSchema: readDrugDetailOutputSchema,
             annotations: {
                 destructiveHint: false,
                 idempotentHint: true,
