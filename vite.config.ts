@@ -46,7 +46,7 @@ export default defineConfig(() => {
             outDir: "dist",
             sourcemap: true,
         },
-        server:{allowedHosts:true},
+        server: { allowedHosts: true },
         clearScreen: false,
         resolve,
         test: testConfig,

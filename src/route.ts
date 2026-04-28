@@ -14,7 +14,6 @@ import {
     readDrugDetailInputSchema,
     readDrugDetailOutputSchema,
     searchDrugsInputSchema,
-    searchDrugsOutputSchema,
 } from "./schema";
 export interface McpBindings {
     MFDS_SERVICE_KEY: string;
@@ -42,7 +41,7 @@ export function createMcpServer(bindings: McpBindings): McpServer {
             annotations: {
                 destructiveHint: false,
                 idempotentHint: true,
-                openWorldHint: false,
+                openWorldHint: true,
                 readOnlyHint: true,
                 title: "Search for drugs",
             },
@@ -110,7 +109,7 @@ export function createMcpServer(bindings: McpBindings): McpServer {
             annotations: {
                 destructiveHint: false,
                 idempotentHint: true,
-                openWorldHint: false,
+                openWorldHint: true,
                 readOnlyHint: true,
                 title: "Get drug details",
             },

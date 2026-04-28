@@ -17,14 +17,16 @@ A Model Context Protocol (MCP) server for searching Korean drug information usin
 Search for drugs by name, manufacturer, or ingredient. Returns a list of drugs with basic information.
 
 **Input Schema:**
+
 - `query` (string): The name of the drug to search for
 - `manufacturer` (string, optional): The name of the manufacturer
 - `ingredient` (string, optional): The active ingredient
 - `source` (enum, default: "all"): The data source to search
-  - `"all"`: Tries EasyDrug first, then PermissionInfo
-  - `"permission_only"`: Searches only PermissionInfo
+    - `"all"`: Tries EasyDrug first, then PermissionInfo
+    - `"permission_only"`: Searches only PermissionInfo
 
 **Output:** List of drug summaries with:
+
 - `source`: "EasyDrug" or "PermissionInfo"
 - `id`: Item Sequence Number
 - `name`: Product Name
@@ -38,9 +40,11 @@ Search for drugs by name, manufacturer, or ingredient. Returns a list of drugs w
 Get detailed information about a specific drug using its ID (Item Sequence Number).
 
 **Input Schema:**
+
 - `id` (string): The unique identifier (Item Sequence Number) of the drug
 
 **Output:** Drug details with:
+
 - `source`: "EasyDrug" or "PermissionInfo"
 - `id`: Item Sequence Number
 - `name`: Product Name
