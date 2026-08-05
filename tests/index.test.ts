@@ -166,4 +166,20 @@ describe("MCP transport", () => {
             handleRequestSpy.mockRestore();
         }
     });
+
+    it("rejects GET with 405 so clients fall back to stateless POST", async () => {
+        const handleRequestSpy = vi.spyOn(
+            StreamableHTTPTransport.prototype,
+            "handleRequest"
+        );
+        const res = await app.request(
+            "/mcp",
+            { method: "GET", headers: { Accept: "text/event-stream" } },
+            makeEnv()
+        );
+        expect(res.status).toBe(405);
+        // The transport must not be invoked for the rejected GET.
+        expect(handleRequestSpy).not.toHaveBeenCalled();
+        handleRequestSpy.mockRestore();
+    });
 });

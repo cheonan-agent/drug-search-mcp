@@ -86,6 +86,13 @@ const app = new Hono<{ Bindings: WorkerBindings }>()
         }
         return next();
     })
+    .get("/mcp", (c) => {
+        // The server is stateless: requests are handled per-request, so no
+        // persistent SSE stream is provided. Clients (per the MCP Streamable
+        // HTTP spec) treat a 405 on GET as "SSE stream not supported" and fall
+        // back to stateless POST, which is the path this deployment supports.
+        return c.body(null, 405);
+    })
     .all("/mcp", async (c) => {
         const mcpServer = createMcpServer(c.env, {
             cache: caches.default,
