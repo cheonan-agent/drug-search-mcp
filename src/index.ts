@@ -1,7 +1,6 @@
-import { createMcpServer } from "./route";
+import { createMcpServer, type McpBindings } from "./route";
 import { StreamableHTTPTransport } from "@hono/mcp";
 import { Hono } from "hono";
-import type { McpBindings } from "./route";
 
 /**
  * @fileoverview
@@ -11,7 +10,46 @@ import type { McpBindings } from "./route";
  * separate route files and import them here.
  */
 
-const app = new Hono<{ Bindings: McpBindings }>()
+export interface WorkerBindings extends McpBindings {
+    MCP_RATE_LIMITER: RateLimit;
+    OPENAI_APPS_CHALLENGE?: string;
+}
+
+export const PRIVACY_TEXT = `Korea Drug Info MCP Server
+Privacy Policy (Provisional Placeholder)
+Effective date: 2026-08-05
+
+This temporary notice exists to describe the current technical data flow and will be replaced after legal review before public submission.
+
+- This service does not provide user accounts.
+- Drug search terms, manufacturer names, ingredients, and drug IDs are sent to the Korean Ministry of Food and Drug Safety (MFDS) only to answer the request.
+- Request inputs are not retained after processing. Worker observability and Wrangler metrics are disabled.
+- Cloudflare may transiently process network metadata to deliver requests, provide security, and enforce rate limits.
+- Successful public MFDS responses may be cached at the edge under a SHA-256 key that contains neither the request text nor the MFDS service key. Search responses expire after 24 hours; detail responses expire after 48 hours.
+- This service does not sell user data.
+
+Support: https://github.com/concertypin/drug-search-mcp/issues
+Do not include personal or health information in a public support issue.
+`;
+
+export const TERMS_TEXT = `Korea Drug Info MCP Server
+Terms of Service (Provisional Placeholder)
+Effective date: 2026-08-05
+
+These temporary terms exist for integration testing and will be replaced after legal review before public submission.
+
+- Results are for general informational purposes and are not medical advice.
+- Verify important information with a clinician, pharmacist, and the official MFDS source.
+- Data may be incomplete, delayed, inaccurate, or temporarily unavailable.
+- The service is provided without warranties.
+- Do not abuse the service or attempt to bypass its limits.
+
+Support: https://github.com/concertypin/drug-search-mcp/issues
+`;
+
+const SUPPORT_URL = "https://github.com/concertypin/drug-search-mcp/issues";
+
+const app = new Hono<{ Bindings: WorkerBindings }>()
     .use("*", async (c, next) => {
         // CORS allow all
         const requestedOrigin = c.req.header("Origin");
@@ -33,28 +71,53 @@ const app = new Hono<{ Bindings: McpBindings }>()
         }
         return next();
     })
+    .use("/mcp", async (c, next) => {
+        // Rate limit MCP requests by client IP. CORS preflight and the
+        // policy/support/domain-verification routes are exempt.
+        if (c.req.method === "OPTIONS") {
+            return next();
+        }
+        const outcome = await c.env.MCP_RATE_LIMITER.limit({
+            key: "mcp:" + (c.req.header("CF-Connecting-IP") ?? "anonymous"),
+        });
+        if (!outcome.success) {
+            c.header("Retry-After", "60");
+            return c.text("Rate limit exceeded", 429);
+        }
+        return next();
+    })
     .all("/mcp", async (c) => {
-        const mcpServer = createMcpServer(c.env);
+        const mcpServer = createMcpServer(c.env, {
+            cache: caches.default,
+            cacheOrigin: new URL(c.req.url).origin,
+            waitUntil: (promise) => c.executionCtx.waitUntil(promise),
+        });
         const transport = new StreamableHTTPTransport();
         await mcpServer.connect(transport);
-        const response = await transport.handleRequest(c);
-        if (!response) {
-            return;
-        }
-        // 응답 body의 유니코드 이스케이프만 디코딩
-        const text = await response.text();
-        const decoded = text.replace(/\\u([0-9a-fA-F]{4})/g, (_, code) =>
-            String.fromCharCode(parseInt(code, 16))
-        );
-        return new Response(decoded, {
-            status: response.status,
-            headers: response.headers,
-        });
+        // Pass the transport response through untouched: JSON/SSE body bytes,
+        // streaming, status, and headers must not be regenerated.
+        return await transport.handleRequest(c);
     })
-    .get("/", (c) => {
-        return c.text(
-            "Korea Drug Info MCP Server. Use /mcp endpoint for MCP connections."
-        );
-    });
+    .get("/.well-known/openai-apps-challenge", (c) => {
+        const token = c.env.OPENAI_APPS_CHALLENGE?.trim();
+        if (!token) {
+            return c.text("Challenge token is not configured", 404);
+        }
+        c.header("Cache-Control", "no-store");
+        return c.text(token);
+    })
+    .get("/privacy", (c) => c.text(PRIVACY_TEXT))
+    .get("/terms", (c) => c.text(TERMS_TEXT))
+    .get("/support", (c) => c.redirect(SUPPORT_URL, 302))
+    .get("/", (c) =>
+        c.text(
+            "Korea Drug Info MCP Server.\n" +
+                "Available endpoints:\n" +
+                "- /mcp: MCP endpoint (Streamable HTTP)\n" +
+                "- /privacy: Privacy Policy\n" +
+                "- /terms: Terms of Service\n" +
+                "- /support: Support"
+        )
+    );
 
 export default app;

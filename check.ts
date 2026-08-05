@@ -1,7 +1,8 @@
+import { deepStrictEqual } from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type * as z from "zod";
-import { type searchDrugsOutputSchema } from "./src/schema";
+import type { searchDrugsOutputSchema } from "./src/schema.ts";
 
 function assert(
     condition: any,
@@ -12,30 +13,51 @@ function assert(
     }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null;
+}
+
+function textContent(result: unknown): string {
+    assert(isRecord(result), "expected a tool result object");
+    assert(Array.isArray(result.content), "expected content array");
+    const first = result.content[0];
+    assert(
+        isRecord(first) && typeof first.text === "string",
+        "expected text content"
+    );
+    return first.text;
+}
+
 const client = new Client({ name: "test-client", version: "1.0.0" });
 const transport = new StreamableHTTPClientTransport(
     new URL("http://localhost:5173/mcp")
 );
 await client.connect(transport);
-console.log("✅ connected");
+console.log("connected");
 
 // 1. 약 검색
 const searchResult = await client.callTool({
     name: "search_drugs",
     arguments: { query: "콘서타" },
 });
-console.log("🔍 search_drugs:", JSON.stringify(searchResult, null, 2));
-assert(
-    searchResult.content instanceof Array,
-    "search_drugs did not return content"
-);
+console.log("search_drugs:", JSON.stringify(searchResult, null, 2));
+assert(isRecord(searchResult), "unexpected search result");
+assert(searchResult.isError !== true, "search_drugs returned isError");
+const searchText = textContent(searchResult);
+const searchOutput: z.output<typeof searchDrugsOutputSchema> =
+    JSON.parse(searchText);
+assert(Array.isArray(searchOutput.results), "search results is not an array");
 // 검색 결과에서 첫 번째 id 추출
-const content = JSON.parse(searchResult.content[0].text || "[]") as z.output<
-    typeof searchDrugsOutputSchema
->;
-const data = content.results[0]!;
-const firstId = data.id;
-console.log("첫 번째 id:", firstId);
+const firstId = searchOutput.results[0]?.id;
+assert(
+    typeof firstId === "string" && firstId.length > 0,
+    "first search result id is empty"
+);
+assert(
+    "structuredContent" in searchResult,
+    "search_drugs returned no structuredContent"
+);
+deepStrictEqual(JSON.parse(searchText), searchResult.structuredContent);
 
 // 2. 상세 조회
 if (firstId) {
@@ -43,7 +65,20 @@ if (firstId) {
         name: "read_drug_detail",
         arguments: { id: firstId },
     });
-    console.log("📋 read_drug_detail:", JSON.stringify(detailResult, null, 2));
+    console.log("read_drug_detail:", JSON.stringify(detailResult, null, 2));
+    assert(isRecord(detailResult), "unexpected detail result");
+    assert(detailResult.isError !== true, "read_drug_detail returned isError");
+    assert(
+        "structuredContent" in detailResult,
+        "read_drug_detail returned no structuredContent"
+    );
+    assert(
+        isRecord(detailResult.structuredContent) &&
+            isRecord(detailResult.structuredContent.detail),
+        "detail is not an object"
+    );
+    const detailText = textContent(detailResult);
+    deepStrictEqual(JSON.parse(detailText), detailResult.structuredContent);
 }
 
 await client.close();

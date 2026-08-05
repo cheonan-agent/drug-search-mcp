@@ -4,13 +4,18 @@
     "name": "drug-search-mcp",
     "compatibility_date": "2026-03-17",
     "main": "./src/index.ts",
-    "send_metrics": true,
+    "send_metrics": false,
     "observability": {
-        "enabled": true,
+        "enabled": false,
     },
-    "env": {
-        "prod": {
-            "name": "drug-search-mcp",
+    "ratelimits": [
+        {
+            "name": "MCP_RATE_LIMITER",
+            "namespace_id": "2026080501",
+            "simple": {
+                "limit": 60,
+                "period": 60,
+            },
         },
-    },
+    ],
 }

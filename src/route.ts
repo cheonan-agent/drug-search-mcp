@@ -1,4 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import * as z from "zod";
 import {
     getPermissionDrugDetail,
@@ -8,23 +9,78 @@ import {
     transformEasyDrugToSummary,
     transformPermissionDrugToSummary,
     transformPermissionToDetail,
+    type ApiRequestOptions,
 } from "./api";
-import type { DrugSummary } from "./types";
+import type { DrugDetail, DrugSummary } from "./types";
 import {
     readDrugDetailInputSchema,
     readDrugDetailOutputSchema,
     searchDrugsInputSchema,
+    searchDrugsOutputSchema,
 } from "./schema";
+
 export interface McpBindings {
     MFDS_SERVICE_KEY: string;
+}
+
+export interface McpRuntime {
+    cache?: Cache;
+    cacheOrigin?: string;
+    waitUntil?: (promise: Promise<unknown>) => void;
+}
+
+const SEARCH_CACHE_TTL_SECONDS = 86_400; // 24 hours
+const DETAIL_CACHE_TTL_SECONDS = 172_800; // 48 hours
+
+function searchSuccess(results: DrugSummary[]): CallToolResult {
+    const structuredContent = {
+        results,
+    } satisfies z.output<typeof searchDrugsOutputSchema>;
+    return {
+        content: [
+            {
+                type: "text",
+                text: JSON.stringify(structuredContent, null, 2),
+            },
+        ],
+        structuredContent,
+        isError: false,
+    };
+}
+
+function detailSuccess(detail: DrugDetail): CallToolResult {
+    const structuredContent = {
+        detail,
+    } satisfies z.output<typeof readDrugDetailOutputSchema>;
+    return {
+        content: [
+            {
+                type: "text",
+                text: JSON.stringify(structuredContent, null, 2),
+            },
+        ],
+        structuredContent,
+        isError: false,
+    };
 }
 
 /**
  * Creates an MCP server instance with the given bindings.
  * @param bindings - The bindings containing the API key
+ * @param runtime - Optional cache/transport runtime options
  */
-export function createMcpServer(bindings: McpBindings): McpServer {
+export function createMcpServer(
+    bindings: McpBindings,
+    runtime: McpRuntime = {}
+): McpServer {
     const apiKey = bindings.MFDS_SERVICE_KEY;
+
+    const apiOptions = (cacheTtlSeconds: number): ApiRequestOptions => ({
+        cache: runtime.cache,
+        cacheOrigin: runtime.cacheOrigin,
+        cacheTtlSeconds,
+        waitUntil: runtime.waitUntil,
+    });
 
     const app = new McpServer({
         name: "Korea Drug Info MCP Server",
@@ -37,7 +93,7 @@ export function createMcpServer(bindings: McpBindings): McpServer {
         "search_drugs",
         {
             inputSchema: searchDrugsInputSchema,
-            //outputSchema: searchDrugsOutputSchema,
+            outputSchema: searchDrugsOutputSchema,
             annotations: {
                 destructiveHint: false,
                 idempotentHint: true,
@@ -53,48 +109,57 @@ export function createMcpServer(bindings: McpBindings): McpServer {
             input satisfies z.input<typeof searchDrugsInputSchema>;
             const { query, manufacturer, ingredient, source } = input;
 
-            let results: DrugSummary[] = [];
-
             // Strategy:
             // 1. If source is 'all' and no ingredient specified, try EasyDrug.
-            // 2. If EasyDrug returns results, use them.
-            // 3. If no results or source is 'permission_only' or ingredient is specified, try PermissionInfo.
-
+            // 2. If EasyDrug returns results, use them immediately.
+            // 3. Otherwise PermissionInfo is the authoritative fallback: a
+            //    successful (even empty) PermissionInfo response is the real
+            //    result, while a PermissionInfo failure is an operational error.
             if (source === "all" && !ingredient) {
                 try {
-                    const easyDrugs = await searchEasyDrugs(apiKey, {
-                        itemName: query,
-                        entpName: manufacturer ?? undefined,
-                    } as Parameters<typeof searchEasyDrugs>[1]);
+                    const easyDrugs = await searchEasyDrugs(
+                        apiKey,
+                        {
+                            itemName: query,
+                            entpName: manufacturer ?? undefined,
+                        },
+                        apiOptions(SEARCH_CACHE_TTL_SECONDS)
+                    );
                     if (easyDrugs.length > 0) {
-                        results = easyDrugs.map(transformEasyDrugToSummary);
+                        return searchSuccess(
+                            easyDrugs.map(transformEasyDrugToSummary)
+                        );
                     }
                 } catch (e) {
                     console.error("EasyDrug Search failed:", e);
                 }
             }
 
-            if (results.length === 0) {
-                try {
-                    const permDrugs = await searchPermissionDrugs(apiKey, {
+            try {
+                const permDrugs = await searchPermissionDrugs(
+                    apiKey,
+                    {
                         item_name: query,
                         entp_name: manufacturer ?? undefined,
                         item_ingr_name: ingredient ?? undefined,
-                    } as Parameters<typeof searchPermissionDrugs>[1]);
-                    results = permDrugs.map(transformPermissionDrugToSummary);
-                } catch (e) {
-                    console.error("PermissionInfo Search failed:", e);
-                }
+                    },
+                    apiOptions(SEARCH_CACHE_TTL_SECONDS)
+                );
+                return searchSuccess(
+                    permDrugs.map(transformPermissionDrugToSummary)
+                );
+            } catch (e) {
+                console.error("PermissionInfo Search failed:", e);
             }
 
             return {
                 content: [
                     {
                         type: "text",
-                        text: JSON.stringify(results, null, 2),
+                        text: "Drug search is temporarily unavailable because the MFDS data source failed.",
                     },
                 ],
-                isError: false,
+                isError: true,
             };
         }
     );
@@ -105,7 +170,7 @@ export function createMcpServer(bindings: McpBindings): McpServer {
         "read_drug_detail",
         {
             inputSchema: readDrugDetailInputSchema,
-            //outputSchema: readDrugDetailOutputSchema,
+            outputSchema: readDrugDetailOutputSchema,
             annotations: {
                 destructiveHint: false,
                 idempotentHint: true,
@@ -121,52 +186,58 @@ export function createMcpServer(bindings: McpBindings): McpServer {
             input satisfies z.input<typeof readDrugDetailInputSchema>;
             const { id } = input;
 
-            // Try EasyDrug Detail (by searching with itemSeq)
+            // EasyDrug detail (searched by itemSeq) is used immediately on a hit.
             try {
-                const easyDrugs = await searchEasyDrugs(apiKey, {
-                    itemSeq: id,
-                });
+                const easyDrugs = await searchEasyDrugs(
+                    apiKey,
+                    { itemSeq: id },
+                    apiOptions(DETAIL_CACHE_TTL_SECONDS)
+                );
                 const firstDrug = easyDrugs[0];
                 if (firstDrug) {
-                    const detail = transformEasyDrugToDetail(firstDrug);
-                    return {
-                        content: [],
-                        isError: false,
-                        structuredContent: {
-                            detail,
-                        } satisfies z.output<typeof readDrugDetailOutputSchema>,
-                    };
+                    return detailSuccess(transformEasyDrugToDetail(firstDrug));
                 }
             } catch (e) {
                 console.error("EasyDrug Detail lookup failed:", e);
             }
 
-            // Fallback to Permission Detail
+            // PermissionInfo is the authoritative fallback.
+            let permissionSucceeded = false;
             try {
-                const permDetail = await getPermissionDrugDetail(apiKey, {
-                    item_seq: id,
-                });
+                const permDetail = await getPermissionDrugDetail(
+                    apiKey,
+                    { item_seq: id },
+                    apiOptions(DETAIL_CACHE_TTL_SECONDS)
+                );
+                permissionSucceeded = true;
                 if (permDetail) {
-                    const detail = transformPermissionToDetail(permDetail);
-                    return {
-                        content: [
-                            {
-                                type: "text",
-                                text: JSON.stringify(detail, null, 2),
-                            },
-                        ],
-                        isError: false,
-                    };
+                    return detailSuccess(
+                        transformPermissionToDetail(permDetail)
+                    );
                 }
             } catch (e) {
                 console.error("Permission Detail lookup failed:", e);
+            }
+
+            if (permissionSucceeded) {
+                // The authoritative source completed normally: the drug does
+                // not exist (or has no detail entry).
+                return {
+                    content: [
+                        {
+                            type: "text",
+                            text: "Drug details not found",
+                        },
+                    ],
+                    isError: true,
+                };
             }
 
             return {
                 content: [
                     {
                         type: "text",
-                        text: "Drug details not found",
+                        text: "Drug detail lookup is temporarily unavailable because the MFDS data source failed.",
                     },
                 ],
                 isError: true,
