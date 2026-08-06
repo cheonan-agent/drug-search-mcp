@@ -102,7 +102,7 @@ export function createMcpServer(
                 title: "Search for drugs",
             },
             description:
-                "Search for drugs by name, manufacturer, or ingredient. Returns a list of drugs with basic information.",
+                "Search for drugs by name, manufacturer, or ingredient. Returns basic information from public MFDS data for general reference only, not medical advice. Consult a doctor or pharmacist for medical decisions.",
             title: "Search Drugs",
         },
         async (input) => {
@@ -179,7 +179,7 @@ export function createMcpServer(
                 title: "Get drug details",
             },
             description:
-                "Get detailed information about a specific drug using its ID (Item Sequence Number).",
+                "Get detailed information about a specific drug using its ID (Item Sequence Number). Returns public MFDS data for general reference only, not medical advice. Consult a doctor or pharmacist for medical decisions.",
             title: "Read Drug Detail",
         },
         async (input) => {

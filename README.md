@@ -57,6 +57,8 @@ Get detailed information about a specific drug using its ID (Item Sequence Numbe
 - `storage`: Storage Method
 - `image`: Product Image URL
 - `permitDate`: Permit Date (optional)
+- `cancelDate`: Cancellation/withdrawal date from MFDS (optional)
+- `cancelName`: Cancellation/withdrawal type from MFDS (optional)
 
 ## Data Sources
 
