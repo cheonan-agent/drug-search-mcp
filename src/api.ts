@@ -319,6 +319,10 @@ export function transformPermissionToDetail(
         manufacturer: item.ENTP_NAME || "",
         ingredients: cleanText(item.MAIN_ITEM_INGR || undefined),
         permitDate: cleanText(item.ITEM_PERMIT_DATE || undefined),
+        cancelDate: item.CANCEL_DATE ? cleanText(item.CANCEL_DATE) : undefined,
+        cancelName: item.CANCEL_DATE
+            ? cleanText(item.CANCEL_NAME || undefined)
+            : undefined,
         efficacy: cleanText(item.EE_DOC_DATA ?? undefined),
         usage: cleanText(item.UD_DOC_DATA ?? undefined),
         precautions: cleanText(item.NB_DOC_DATA ?? undefined),

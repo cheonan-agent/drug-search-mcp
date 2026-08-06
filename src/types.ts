@@ -72,6 +72,8 @@ export const PermissionDrugDetailItemSchema = z.object({
     ITEM_NAME: z.string().nullable().optional(),
     ENTP_NAME: z.string().nullable().optional(),
     ITEM_PERMIT_DATE: z.string().nullable().optional(),
+    CANCEL_DATE: z.string().nullable().optional(),
+    CANCEL_NAME: z.string().nullable().optional(),
     ENTP_NO: z.string().nullable().optional(),
     BAR_CODE: z.string().nullable().optional(),
     ITEM_SEQ: z.string().nullable().optional(),
@@ -135,7 +137,11 @@ export const DrugDetailSchema = z.object({
     storage: z.string().optional().describe("Storage Method"),
     image: z.string().optional().describe("Product Image URL"),
     permitDate: z.string().optional(),
-    cancelDate: z.string().optional(),
+    cancelDate: z
+        .string()
+        .optional()
+        .describe("Date the drug was cancelled/withdrawn (취하일자)"),
+    cancelName: z.string().optional().describe("Cancellation type (취하명)"),
     specialtyType: z.string().optional().describe("Specialty vs General"),
 });
 

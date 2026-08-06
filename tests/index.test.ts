@@ -96,9 +96,75 @@ describe("rate limiting", () => {
         );
         expect(res.status).toBe(429);
         expect(res.headers.get("Retry-After")).toBe("60");
-        expect(res.headers.get("Content-Type")).toMatch(/^text\/plain/);
-        expect(await res.text()).toBe("Rate limit exceeded");
+        expect(res.headers.get("Content-Type")).toMatch(/^application\/json/);
+        expect(await res.json()).toEqual({
+            jsonrpc: "2.0",
+            id: null,
+            error: {
+                code: -32003,
+                message: "Rate limit exceeded",
+                data: { retryAfterSeconds: 60 },
+            },
+        });
         expect(limit).toHaveBeenCalledWith({ key: "mcp:anonymous" });
+    });
+
+    it("echoes the JSON-RPC request id in the 429 error", async () => {
+        const limit = vi
+            .fn<LimiterMock>()
+            .mockResolvedValue({ success: false });
+        const res = await app.request(
+            "/mcp",
+            {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({
+                    jsonrpc: "2.0",
+                    id: 7,
+                    method: "tools/call",
+                    params: { name: "search_drugs", arguments: { query: "x" } },
+                }),
+            },
+            makeEnv({ MCP_RATE_LIMITER: { limit } })
+        );
+        expect(res.status).toBe(429);
+        const body = await res.json();
+        expect(body).toMatchObject({ id: 7, error: { code: -32003 } });
+    });
+
+    it("keys the rate limit by the OpenAI ephemeral user id when present", async () => {
+        const limit = vi.fn<LimiterMock>().mockResolvedValue({ success: true });
+        vi.spyOn(
+            StreamableHTTPTransport.prototype,
+            "handleRequest"
+        ).mockResolvedValue(new Response("ok", { status: 200 }));
+        const res = await app.request(
+            "/mcp",
+            {
+                method: "POST",
+                headers: {
+                    "content-type": "application/json",
+                    "OpenAI-Ephemeral-User-Id": "user-abc123",
+                },
+                body: "{}",
+            },
+            makeEnv({ MCP_RATE_LIMITER: { limit } })
+        );
+        expect(res.status).toBe(200);
+        expect(limit).toHaveBeenCalledWith({ key: "mcp:user-abc123" });
+    });
+
+    it("does not rate limit GET /mcp (405 without consuming the bucket)", async () => {
+        const limit = vi
+            .fn<LimiterMock>()
+            .mockResolvedValue({ success: false });
+        const res = await app.request(
+            "/mcp",
+            { method: "GET", headers: { Accept: "text/event-stream" } },
+            makeEnv({ MCP_RATE_LIMITER: { limit } })
+        );
+        expect(res.status).toBe(405);
+        expect(limit).not.toHaveBeenCalled();
     });
 
     it("keys the rate limit by the client IP when present", async () => {

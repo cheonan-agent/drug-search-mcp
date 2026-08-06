@@ -393,5 +393,33 @@ describe("MFDS request behavior", () => {
         expect(detail.name).toBe(
             "콘서타OROS서방정36밀리그램(메틸페니데이트염산염)"
         );
+        expect(detail.cancelDate).toBeUndefined();
+        expect(detail.cancelName).toBeUndefined();
+    });
+
+    it("maps cancellation fields only when the drug is cancelled", () => {
+        const item = PermissionDrugDetailItemSchema.parse({
+            ITEM_SEQ: "200507641",
+            ITEM_NAME: "콘서타OROS서방정27mg",
+            ENTP_NAME: "한국유나이티드제약",
+            CANCEL_DATE: "2025-06-01",
+            CANCEL_NAME: "자진취하",
+        });
+        const detail = transformPermissionToDetail(item);
+        expect(detail.cancelDate).toBe("2025-06-01");
+        expect(detail.cancelName).toBe("자진취하");
+    });
+
+    it("omits cancellation fields for active drugs (upstream null/정상)", () => {
+        const item = PermissionDrugDetailItemSchema.parse({
+            ITEM_SEQ: "200507641",
+            ITEM_NAME: "콘서타OROS서방정27mg",
+            ENTP_NAME: "한국유나이티드제약",
+            CANCEL_DATE: null,
+            CANCEL_NAME: "정상",
+        });
+        const detail = transformPermissionToDetail(item);
+        expect(detail.cancelDate).toBeUndefined();
+        expect(detail.cancelName).toBeUndefined();
     });
 });

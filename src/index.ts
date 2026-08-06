@@ -49,6 +49,28 @@ Support: https://github.com/concertypin/drug-search-mcp/issues
 
 const SUPPORT_URL = "https://github.com/concertypin/drug-search-mcp/issues";
 
+/**
+ * Extracts the JSON-RPC request id so an over-limit reply is a well-formed
+ * JSON-RPC error the MCP client can surface, instead of an opaque 429 body.
+ * Batch arrays and malformed bodies fall back to a null id.
+ */
+function jsonRpcRequestId(bodyText: string): unknown {
+    try {
+        const parsed: unknown = JSON.parse(bodyText);
+        if (
+            typeof parsed === "object" &&
+            parsed !== null &&
+            !Array.isArray(parsed) &&
+            "id" in parsed
+        ) {
+            return parsed.id;
+        }
+    } catch {
+        // Not JSON; the error id defaults to null.
+    }
+    return null;
+}
+
 const app = new Hono<{ Bindings: WorkerBindings }>()
     .use("*", async (c, next) => {
         // CORS allow all
@@ -72,17 +94,36 @@ const app = new Hono<{ Bindings: WorkerBindings }>()
         return next();
     })
     .use("/mcp", async (c, next) => {
-        // Rate limit MCP requests by client IP. CORS preflight and the
-        // policy/support/domain-verification routes are exempt.
-        if (c.req.method === "OPTIONS") {
+        // Rate limit MCP JSON-RPC POSTs. Only POST is charged: the GET stream
+        // is rejected with 405 before the transport and DELETE/OPTIONS are
+        // stateless noise, so counting them would waste the bucket. Requests
+        // from ChatGPT/Codex carry the opaque OpenAI-Ephemeral-User-Id when
+        // available; fall back to the client IP otherwise. The MFDS upstream
+        // quota (~10k/day) is guarded primarily by the response cache.
+        if (c.req.method !== "POST") {
             return next();
         }
+        const userKey =
+            c.req.header("OpenAI-Ephemeral-User-Id") ??
+            c.req.header("CF-Connecting-IP") ??
+            "anonymous";
         const outcome = await c.env.MCP_RATE_LIMITER.limit({
-            key: "mcp:" + (c.req.header("CF-Connecting-IP") ?? "anonymous"),
+            key: "mcp:" + userKey,
         });
         if (!outcome.success) {
             c.header("Retry-After", "60");
-            return c.text("Rate limit exceeded", 429);
+            return c.json(
+                {
+                    jsonrpc: "2.0",
+                    id: jsonRpcRequestId(await c.req.text()),
+                    error: {
+                        code: -32003, // MCP "Resource exhausted"
+                        message: "Rate limit exceeded",
+                        data: { retryAfterSeconds: 60 },
+                    },
+                },
+                429
+            );
         }
         return next();
     })
