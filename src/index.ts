@@ -16,114 +16,35 @@ export interface WorkerBindings extends McpBindings {
 }
 
 export const PRIVACY_TEXT = `Korea Drug Info MCP Server
-Privacy Policy
-Effective date: 2026-08-06
-Last updated: 2026-08-06
+Privacy Policy (Provisional Placeholder)
+Effective date: 2026-08-05
 
-This policy explains how this service handles information when you use its MCP
-tools or public HTTP endpoints.
+This temporary notice exists to describe the current technical data flow and will be replaced after legal review before public submission.
 
-1. Information handled
-
-- The service receives the drug search terms and filters you explicitly send:
-  drug name, manufacturer, active ingredient, source, and drug ID.
-- The service may receive network metadata such as an IP address from the
-  hosting platform. It uses that metadata only as a fallback rate-limit key.
-- When supplied by an MCP host, the service may receive an opaque
-  OpenAI-Ephemeral-User-Id value. It is used only as a rate-limit key and is
-  not used to identify you, authenticate you, build a profile, or send
-  advertising.
-- The service does not require an account and does not request passwords,
-  payment information, precise location, government identifiers, or health
-  records. Do not include personal or patient information in a drug query.
-- The service does not intentionally collect cookies, analytics identifiers,
-  conversation history, or telemetry.
-
-2. Purposes and recipients
-
-- We process the explicit request to search or retrieve drug information.
-- The request parameters needed for a lookup are sent to the Korean Ministry
-  of Food and Drug Safety (MFDS) public APIs through the Korean Public Data
-  Portal. The MFDS service key is held by the server and is never returned
-  to clients.
-- Cloudflare provides the Worker hosting, network delivery, rate limiting,
-  and edge cache. Cloudflare may process network metadata under its own
-  policies and security obligations.
-- We do not sell personal information and do not use requests for behavioral
-  advertising or profiling.
-
-3. Retention and caching
-
-- The application does not maintain user accounts or an application database.
-- Successful public MFDS responses may be cached at the Cloudflare edge under
-  a SHA-256 key that contains neither the request text nor the service key.
-  Search responses expire after 24 hours and detail responses expire after
-  48 hours.
-- The cache contains public MFDS response data, not an account-linked user
-  profile. Rate-limit counters are maintained by Cloudflare for the configured
-  rate-limit window.
-- Worker observability and Wrangler metrics are disabled for this service.
-  We do not intentionally retain application access logs or request profiles.
-
-4. Your choices and controls
-
-- You can stop using the service at any time; no account deletion is needed.
-- You may contact us at the support address below with privacy questions or
-  a request concerning information you believe is associated with you.
-  Because the service does not maintain user accounts and its cache contains
-  public responses rather than user profiles, we may be unable to identify
-  or delete data that is not attributable to a specific person.
-- Do not post personal, patient, or other sensitive information in public
-  support issues.
-
-5. Children and changes
-
-This service is not directed at children under 13. We may update this policy
-when the service or its data practices change. The effective date above will
-be updated with material changes.
+- This service does not provide user accounts.
+- Drug search terms, manufacturer names, ingredients, and drug IDs are sent to the Korean Ministry of Food and Drug Safety (MFDS) only to answer the request.
+- Request inputs are not retained after processing. Worker observability and Wrangler metrics are disabled.
+- Cloudflare may transiently process network metadata to deliver requests, provide security, and enforce rate limits.
+- Successful public MFDS responses may be cached at the edge under a SHA-256 key that contains neither the request text nor the MFDS service key. Search responses expire after 24 hours; detail responses expire after 48 hours.
+- This service does not sell user data.
 
 Support: https://github.com/concertypin/drug-search-mcp/issues
+Do not include personal or health information in a public support issue.
 `;
 
 export const TERMS_TEXT = `Korea Drug Info MCP Server
-Terms of Service
-Effective date: 2026-08-06
-Last updated: 2026-08-06
+Terms of Service (Provisional Placeholder)
+Effective date: 2026-08-05
 
-1. Service
+These temporary terms exist for integration testing and will be replaced after legal review before public submission.
 
-This service provides search and lookup access to public Korean drug
-information supplied by the Korean Ministry of Food and Drug Safety (MFDS).
-The service normalizes public API responses and converts regulatory document
-content into readable text and Markdown.
+- Results are for general informational purposes and are not medical advice.
+- Verify important information with a clinician, pharmacist, and the official MFDS source.
+- Data may be incomplete, delayed, inaccurate, or temporarily unavailable.
+- The service is provided without warranties.
+- Do not abuse the service or attempt to bypass its limits.
 
-2. Important health-information notice
-
-Results are for general information only and are not medical advice,
-diagnosis, treatment, or a prescription. Do not start, stop, combine, or
-change a medicine based only on this service. Consult a qualified doctor or
-pharmacist, and confirm important information with the official MFDS source
-and the product packaging or prescribing information.
-
-3. Accuracy and availability
-
-MFDS data may be incomplete, delayed, changed, withdrawn, or temporarily
-unavailable. We do not guarantee that a result is current, complete, suitable
-for a particular person, or free from errors. The service is not a pharmacy,
-prescriber, medical provider, or drug seller.
-
-4. Acceptable use
-
-Use the service lawfully and do not submit personal, patient, payment,
-credential, or other sensitive information. Do not abuse the service,
-attempt to bypass rate limits or access controls, or use it to make an
-automated medical decision without qualified human review.
-
-5. Changes and support
-
-We may change or discontinue the service, its data sources, or these terms.
-Questions and reports can be sent to:
-https://github.com/concertypin/drug-search-mcp/issues
+Support: https://github.com/concertypin/drug-search-mcp/issues
 `;
 
 const SUPPORT_URL = "https://github.com/concertypin/drug-search-mcp/issues";

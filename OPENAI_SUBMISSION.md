@@ -1,5 +1,9 @@
 # OpenAI Apps Directory Submission Draft
 
+> This is a submission-workflow draft, not a privacy policy, legal advice, or
+> final legal text. The service owner or qualified counsel must author and
+> approve the published privacy policy and terms before submission.
+
 ## App identity
 
 - **Name:** Korea Drug Info
@@ -41,16 +45,24 @@ The MCP endpoint does not require end-user authentication. The MFDS service cred
 
 Before submission, confirm the current Korean Public Data Portal usage terms and any required source attribution for the specific MFDS services. The listing description should retain the MFDS attribution above.
 
-## Privacy and retention summary
+## Technical facts for the owner-authored privacy policy
 
-The published privacy policy describes the actual service behavior:
+The current public `/privacy` and `/terms` pages are intentionally provisional
+until the service owner or qualified counsel replaces them with approved legal
+text. The approved policy should accurately cover:
 
-- No account, password, payment data, precise location, government identifier, or health-record input is requested.
+- No account, password, payment data, precise location, government identifier,
+  or health-record input is requested.
 - Explicit drug search parameters are sent to MFDS to fulfill the lookup.
 - Cloudflare provides hosting, delivery, rate limiting, and edge caching.
-- The optional `OpenAI-Ephemeral-User-Id` request header, when supplied by the host, is used only as a transient rate-limit key; it is not used for authentication, profiling, or advertising.
-- Public MFDS responses are cached for 24 hours for searches and 48 hours for details under a SHA-256 key.
+- The optional `OpenAI-Ephemeral-User-Id` request header, when supplied by the
+  host, is used only as a transient rate-limit key; it is not used for
+  authentication, profiling, or advertising.
+- Public MFDS responses are cached for 24 hours for searches and 48 hours for
+  details under a SHA-256 key.
 - Application observability and Wrangler metrics are disabled.
+- The policy must state recipients, retention, user controls, and the support
+  contact in legally approved language.
 
 ## Domain verification checklist
 
