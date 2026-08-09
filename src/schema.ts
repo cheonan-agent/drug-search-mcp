@@ -29,7 +29,9 @@ export const searchDrugsOutputSchema = z.object({
 export const readDrugDetailInputSchema = z.object({
     id: z
         .string()
-        .describe("The unique identifier (Item Sequence Number) of the drug"),
+        .describe(
+            "MFDS item sequence number (ITEM_SEQ) or product standard code (PRDLST_STDR_CODE)"
+        ),
 });
 
 export const readDrugDetailOutputSchema = z.object({

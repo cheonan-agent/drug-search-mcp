@@ -43,26 +43,20 @@ function cleanText(text?: string): string | undefined {
 
 /**
  * Validates an MFDS envelope against its schema and requires a success result
- * code. The raw URL (which carries the service key) is never logged, and the
- * result message is only written to the server console for diagnostics.
+ * code. The raw URL (which carries the service key), response payloads, and
+ * caught errors are never logged; only fixed codes and endpoint labels are.
  */
 async function validateEnvelope<
     T extends { header: { resultCode: string; resultMsg: string } },
 >(data: unknown, schema: z.ZodType<T>, endpointLabel: string): Promise<T> {
     const parsed = schema.safeParse(data);
     if (!parsed.success) {
-        console.error(
-            "Zod Validation Error:",
-            JSON.stringify(z.treeifyError(parsed.error), null, 2)
-        );
+        console.error("MFDS_RESPONSE_VALIDATION_FAILED", endpointLabel);
         throw new Error("Failed to parse API response");
     }
     const resultCode = parsed.data.header.resultCode;
     if (resultCode !== "00" && resultCode !== "INFO-000") {
-        console.error(
-            `MFDS ${endpointLabel} result message:`,
-            parsed.data.header.resultMsg
-        );
+        console.error("MFDS_RESULT_CODE_FAILED", endpointLabel);
         throw new Error(
             `MFDS ${endpointLabel} failed with result code ${resultCode}`
         );
@@ -129,8 +123,8 @@ async function fetchJson<
                     endpointLabel
                 );
             }
-        } catch (e) {
-            console.error("MFDS cache read failed; bypassing cache", e);
+        } catch {
+            console.error("MFDS_CACHE_READ_FAILED");
             try {
                 await cache.delete(cacheRequest);
             } catch {
@@ -168,11 +162,8 @@ async function fetchJson<
                     },
                 })
             );
-        } catch (e) {
-            console.error(
-                "MFDS cache write failed; continuing without cache",
-                e
-            );
+        } catch {
+            console.error("MFDS_CACHE_WRITE_FAILED");
         }
     }
     return parsed;

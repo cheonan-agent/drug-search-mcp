@@ -29,9 +29,8 @@ function textContent(result: unknown): string {
 }
 
 const client = new Client({ name: "test-client", version: "1.0.0" });
-const transport = new StreamableHTTPClientTransport(
-    new URL("http://localhost:5173/mcp")
-);
+const mcpUrl = process.env.MCP_URL ?? "http://localhost:5173/mcp";
+const transport = new StreamableHTTPClientTransport(new URL(mcpUrl));
 await client.connect(transport);
 console.log("connected");
 

@@ -105,7 +105,7 @@ export function createMcpServer(
                 title: "Search for drugs",
             },
             description:
-                "Search for drugs by name, manufacturer, or ingredient. Returns a list of drugs with basic information.",
+                "Search public Korean drug information from MFDS by drug name, manufacturer, or ingredient. General reference only; not medical advice. Do not include personal or health information. Free best-effort service; availability and accuracy are not guaranteed. Terms: https://drug-search-mcp.condev.workers.dev/terms Privacy: https://drug-search-mcp.condev.workers.dev/privacy",
             title: "Search Drugs",
         },
         async (input) => {
@@ -133,8 +133,8 @@ export function createMcpServer(
                             easyDrugs.map(transformEasyDrugToSummary)
                         );
                     }
-                } catch (e) {
-                    console.error("EasyDrug Search failed:", e);
+                } catch {
+                    console.error("MFDS_EASY_DRUG_SEARCH_FAILED");
                 }
             }
 
@@ -151,8 +151,8 @@ export function createMcpServer(
                 return searchSuccess(
                     permDrugs.map(transformPermissionDrugToSummary)
                 );
-            } catch (e) {
-                console.error("PermissionInfo Search failed:", e);
+            } catch {
+                console.error("MFDS_PERMISSION_SEARCH_FAILED");
             }
 
             return {
@@ -182,7 +182,7 @@ export function createMcpServer(
                 title: "Get drug details",
             },
             description:
-                "Get detailed information about a specific drug using its ID (Item Sequence Number).",
+                "Read public MFDS drug details by item sequence number. General reference only; not medical advice. Verify important information with MFDS and a qualified doctor or pharmacist. Do not include personal or health information. Free best-effort service. Terms: https://drug-search-mcp.condev.workers.dev/terms Privacy: https://drug-search-mcp.condev.workers.dev/privacy",
             title: "Read Drug Detail",
         },
         async (input) => {
@@ -200,8 +200,8 @@ export function createMcpServer(
                 if (firstDrug) {
                     return detailSuccess(transformEasyDrugToDetail(firstDrug));
                 }
-            } catch (e) {
-                console.error("EasyDrug Detail lookup failed:", e);
+            } catch {
+                console.error("MFDS_EASY_DRUG_DETAIL_FAILED");
             }
 
             // PermissionInfo is the authoritative fallback.
@@ -218,8 +218,8 @@ export function createMcpServer(
                         transformPermissionToDetail(permDetail)
                     );
                 }
-            } catch (e) {
-                console.error("Permission Detail lookup failed:", e);
+            } catch {
+                console.error("MFDS_PERMISSION_DETAIL_FAILED");
             }
 
             if (permissionSucceeded) {

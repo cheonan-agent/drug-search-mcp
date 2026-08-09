@@ -1,6 +1,8 @@
 import { createMcpServer, type McpBindings } from "./route";
 import { StreamableHTTPTransport } from "@hono/mcp";
 import { Hono } from "hono";
+import privacyText from "../legal/privacy.md?raw";
+import termsText from "../legal/terms.md?raw";
 
 /**
  * @fileoverview
@@ -15,39 +17,9 @@ export interface WorkerBindings extends McpBindings {
     OPENAI_APPS_CHALLENGE?: string;
 }
 
-export const PRIVACY_TEXT = `Korea Drug Info MCP Server
-Privacy Policy (Provisional Placeholder)
-Effective date: 2026-08-05
+export const PRIVACY_TEXT = privacyText;
 
-This temporary notice exists to describe the current technical data flow and will be replaced after legal review before public submission.
-
-- This service does not provide user accounts.
-- Drug search terms, manufacturer names, ingredients, and drug IDs are sent to the Korean Ministry of Food and Drug Safety (MFDS) only to answer the request.
-- Request inputs are not retained after processing. Worker observability and Wrangler metrics are disabled.
-- Cloudflare may transiently process network metadata to deliver requests, provide security, and enforce rate limits.
-- Successful public MFDS responses may be cached at the edge under a SHA-256 key that contains neither the request text nor the MFDS service key. Search responses expire after 24 hours; detail responses expire after 48 hours.
-- This service does not sell user data.
-
-Support: https://github.com/concertypin/drug-search-mcp/issues
-Do not include personal or health information in a public support issue.
-`;
-
-export const TERMS_TEXT = `Korea Drug Info MCP Server
-Terms of Service (Provisional Placeholder)
-Effective date: 2026-08-05
-
-These temporary terms exist for integration testing and will be replaced after legal review before public submission.
-
-- Results are for general informational purposes and are not medical advice.
-- Verify important information with a clinician, pharmacist, and the official MFDS source.
-- Data may be incomplete, delayed, inaccurate, or temporarily unavailable.
-- The service is provided without warranties.
-- Do not abuse the service or attempt to bypass its limits.
-
-Support: https://github.com/concertypin/drug-search-mcp/issues
-`;
-
-const SUPPORT_URL = "https://github.com/concertypin/drug-search-mcp/issues";
+export const TERMS_TEXT = termsText;
 
 /**
  * Extracts the JSON-RPC request id so an over-limit reply is a well-formed
@@ -165,16 +137,36 @@ const app = new Hono<{ Bindings: WorkerBindings }>()
     })
     .get("/privacy", (c) => c.text(PRIVACY_TEXT))
     .get("/terms", (c) => c.text(TERMS_TEXT))
-    .get("/support", (c) => c.redirect(SUPPORT_URL, 302))
+    .get("/support", (c) =>
+        c.text(`Korea Drug Info Support
+
+Privacy requests and private inquiries:
+concertypin@gmail.com
+
+Public bug reports and feature suggestions:
+https://github.com/concertypin/drug-search-mcp/issues
+
+Do not post personal information, health information, prescriptions,
+diagnoses, symptoms, API keys, or other confidential information to GitHub Issues.
+
+General technical support is best effort. A response, fix, or response time is not guaranteed.
+Privacy rights requests are handled according to applicable law.`)
+    )
     .get("/", (c) =>
-        c.text(
-            "Korea Drug Info MCP Server.\n" +
-                "Available endpoints:\n" +
-                "- /mcp: MCP endpoint (Streamable HTTP)\n" +
-                "- /privacy: Privacy Policy\n" +
-                "- /terms: Terms of Service\n" +
-                "- /support: Support"
-        )
+        c.text(`Korea Drug Info
+
+Korea Drug Info는 무료·best-effort 서비스입니다. 가동, 정확성, 응답속도,
+지속적인 제공 또는 기술지원을 보장하지 않으며, 무료 할당량 소진이나 운영자의
+판단에 따라 제한·중단·종료될 수 있습니다.
+
+서비스 결과는 의료 조언이 아닙니다. 진단·처방·복약 결정에 사용하지 말고,
+개인정보·건강정보를 입력하지 마세요.
+
+Privacy: https://drug-search-mcp.condev.workers.dev/privacy
+Terms: https://drug-search-mcp.condev.workers.dev/terms
+Support: https://drug-search-mcp.condev.workers.dev/support
+
+MCP URL: https://drug-search-mcp.condev.workers.dev/mcp`)
     );
 
 export default app;

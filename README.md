@@ -106,7 +106,22 @@ MFDS_SERVICE_KEY=your_api_key_here
 
 ## MCP Endpoint
 
-The MCP server is available at `/mcp`. Use an MCP client (like Claude Desktop or Claude Code) to connect and use the tools.
+### 사용 전 안내
+
+Korea Drug Info는 무료·best-effort 서비스입니다. 가동, 정확성, 응답속도,
+지속적인 제공 또는 기술지원을 보장하지 않으며, 무료 할당량 소진이나 운영자의
+판단에 따라 제한·중단·종료될 수 있습니다.
+
+서비스 결과는 의료 조언이 아닙니다. 진단·처방·복약 결정에 사용하지 말고,
+개인정보·건강정보를 입력하지 마세요.
+
+아래 MCP URL을 등록하거나 호출하기 전에
+[이용약관](https://drug-search-mcp.condev.workers.dev/terms)과
+[개인정보 처리방침](https://drug-search-mcp.condev.workers.dev/privacy)을
+확인하세요. 이 고지를 확인할 합리적인 기회가 제공된 후 MCP 도구를 호출하면
+해당 요청에는 위 이용약관이 적용됩니다.
+
+MCP URL: `https://drug-search-mcp.condev.workers.dev/mcp`
 
 ## Deployment
 

@@ -22,6 +22,12 @@ const SEARCH_OUTAGE =
     "Drug search is temporarily unavailable because the MFDS data source failed.";
 const DETAIL_OUTAGE =
     "Drug detail lookup is temporarily unavailable because the MFDS data source failed.";
+const SEARCH_DRUGS_DESCRIPTION =
+    "Search public Korean drug information from MFDS by drug name, manufacturer, or ingredient. General reference only; not medical advice. Do not include personal or health information. Free best-effort service; availability and accuracy are not guaranteed. Terms: https://drug-search-mcp.condev.workers.dev/terms Privacy: https://drug-search-mcp.condev.workers.dev/privacy";
+const READ_DETAIL_DESCRIPTION =
+    "Read public MFDS drug details by item sequence number. General reference only; not medical advice. Verify important information with MFDS and a qualified doctor or pharmacist. Do not include personal or health information. Free best-effort service. Terms: https://drug-search-mcp.condev.workers.dev/terms Privacy: https://drug-search-mcp.condev.workers.dev/privacy";
+const READ_DETAIL_ID_DESCRIPTION =
+    "MFDS item sequence number (ITEM_SEQ) or product standard code (PRDLST_STDR_CODE)";
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -49,11 +55,15 @@ function assertTextMirror(result: unknown): void {
     expect(JSON.parse(contentText(result))).toEqual(result.structuredContent);
 }
 
-async function callTool(name: string, args: Record<string, unknown>) {
+async function callTool(
+    name: string,
+    args: Record<string, unknown>,
+    serviceKey: string = SERVICE_KEY
+) {
     const [clientTransport, serverTransport] =
         InMemoryTransport.createLinkedPair();
     const client = new Client({ name: "test-client", version: "1.0.0" });
-    const server = createMcpServer({ MFDS_SERVICE_KEY: SERVICE_KEY });
+    const server = createMcpServer({ MFDS_SERVICE_KEY: serviceKey });
     await server.connect(serverTransport);
     await client.connect(clientTransport);
     try {
@@ -62,6 +72,52 @@ async function callTool(name: string, args: Record<string, unknown>) {
         await client.close();
         await server.close();
     }
+}
+async function listTools() {
+    const [clientTransport, serverTransport] =
+        InMemoryTransport.createLinkedPair();
+    const client = new Client({ name: "test-client", version: "1.0.0" });
+    const server = createMcpServer({ MFDS_SERVICE_KEY: SERVICE_KEY });
+    await server.connect(serverTransport);
+    await client.connect(clientTransport);
+    try {
+        return await client.listTools();
+    } finally {
+        await client.close();
+        await server.close();
+    }
+}
+
+function serializedArgument(value: unknown): string {
+    if (typeof value === "string") return value;
+    if (value instanceof Error) {
+        return `${value.name}: ${value.message}\n${value.stack ?? ""}`;
+    }
+    const json = JSON.stringify(value);
+    return json === undefined ? String(value) : json;
+}
+
+function expectNoMarkers(value: unknown, markers: string[]): void {
+    const serialized = serializedArgument(value);
+    for (const marker of markers) {
+        expect(serialized).not.toContain(marker);
+    }
+}
+
+function assertToolAnnotations(tool: unknown): void {
+    assert(isRecord(tool), "expected tool");
+    assert(isRecord(tool.annotations), "expected tool annotations");
+    expect(tool.annotations.readOnlyHint).toBe(true);
+    expect(tool.annotations.destructiveHint).toBe(false);
+    expect(tool.annotations.idempotentHint).toBe(true);
+    expect(tool.annotations.openWorldHint).toBe(true);
+}
+
+function propertyDescription(schema: unknown, property: string): unknown {
+    assert(isRecord(schema), "expected input schema");
+    assert(isRecord(schema.properties), "expected schema properties");
+    assert(isRecord(schema.properties[property]), "expected property schema");
+    return schema.properties[property].description;
 }
 
 describe("search_drugs", () => {
@@ -291,5 +347,98 @@ describe("read_drug_detail", () => {
         expect(result.isError).toBe(true);
         expect(result.structuredContent).toBeUndefined();
         expect(contentText(result)).toMatch(/Invalid arguments/);
+    });
+});
+
+describe("tool metadata", () => {
+    it("exposes the approved descriptions, input schema, and annotations via listTools", async () => {
+        const { tools } = await listTools();
+        const searchTool = tools.find((tool) => tool.name === "search_drugs");
+        const detailTool = tools.find(
+            (tool) => tool.name === "read_drug_detail"
+        );
+        assert(searchTool, "search_drugs missing from tool list");
+        assert(detailTool, "read_drug_detail missing from tool list");
+        expect(searchTool.description).toBe(SEARCH_DRUGS_DESCRIPTION);
+        expect(detailTool.description).toBe(READ_DETAIL_DESCRIPTION);
+        expect(propertyDescription(detailTool.inputSchema, "id")).toBe(
+            READ_DETAIL_ID_DESCRIPTION
+        );
+        assertToolAnnotations(searchTool);
+        assertToolAnnotations(detailTool);
+    });
+});
+
+describe("log secrecy", () => {
+    it("never leaks query, credential, or upstream markers into results or logs on success", async () => {
+        const queryMarker = "MARKER-QUERY-7f3a";
+        const resultMsgMarker = "MARKER-RESULTMSG-9b21";
+        const serviceKeyMarker = "MARKER-SERVICEKEY-c4d8";
+        const errorSpy = vi
+            .spyOn(console, "error")
+            .mockImplementation(() => undefined);
+        stubMfdsFetch({
+            easyDrugList: () => {
+                const successEnvelope = envelope("00", [EASY_DRUG_ITEM]);
+                successEnvelope.header.resultMsg = resultMsgMarker;
+                return jsonResponse(successEnvelope);
+            },
+        });
+        const result = await callTool(
+            "search_drugs",
+            { query: queryMarker },
+            serviceKeyMarker
+        );
+        expect(result.isError).toBe(false);
+        const output = searchDrugsOutputSchema.parse(result.structuredContent);
+        expect(output.results).toHaveLength(1);
+        expect(output.disclaimer).toBe(DISCLAIMER);
+        assertTextMirror(result);
+        expectNoMarkers(result, [
+            queryMarker,
+            resultMsgMarker,
+            serviceKeyMarker,
+        ]);
+        expect(errorSpy).not.toHaveBeenCalled();
+    });
+
+    it("never leaks query, credential, or upstream markers into results or logs on failure", async () => {
+        const queryMarker = "MARKER-QUERY-c1d2";
+        const resultMsgMarker = "MARKER-RESULTMSG-e3f4";
+        const serviceKeyMarker = "MARKER-SERVICEKEY-a5b6";
+        const errorSpy = vi
+            .spyOn(console, "error")
+            .mockImplementation(() => undefined);
+        stubMfdsFetch({
+            easyDrugList: () => jsonResponse(envelope("00", [])),
+            permissionList: () => {
+                const failedEnvelope = envelope("ERROR-99", []);
+                failedEnvelope.header.resultMsg = resultMsgMarker;
+                return jsonResponse(failedEnvelope);
+            },
+        });
+        const result = await callTool(
+            "search_drugs",
+            { query: queryMarker },
+            serviceKeyMarker
+        );
+        expect(result.isError).toBe(true);
+        expect(result.structuredContent).toBeUndefined();
+        expect(contentText(result)).toBe(SEARCH_OUTAGE);
+        expectNoMarkers(result, [
+            queryMarker,
+            resultMsgMarker,
+            serviceKeyMarker,
+        ]);
+        expect(errorSpy).toHaveBeenCalled();
+        for (const call of errorSpy.mock.calls) {
+            for (const argument of call) {
+                expectNoMarkers(argument, [
+                    queryMarker,
+                    resultMsgMarker,
+                    serviceKeyMarker,
+                ]);
+            }
+        }
     });
 });

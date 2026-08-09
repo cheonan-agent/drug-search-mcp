@@ -23,7 +23,7 @@ Korea Drug Info lets users search Korean medicines and read structured details s
 
 The service provides general reference information only. It is not medical advice, diagnosis, treatment, prescribing, a pharmacy, or a drug seller. Users should consult a qualified doctor or pharmacist and verify important information with the official MFDS source and the product labeling.
 
-Every `search_drugs` and `read_drug_detail` result also includes a short notice that the drug information is general reference only and not medical advice. Tool descriptions are intentionally kept factual (no disclaimer text) so the notice does not influence model behavior through description parsing.
+Every `search_drugs` and `read_drug_detail` result includes a short notice that the drug information is general reference only and not medical advice. Each tool description also gives users a concise pre-call warning, tells them not to include personal or health information, states the free best-effort conditions, and links to the published [Terms](https://drug-search-mcp.condev.workers.dev/terms) and [Privacy Policy](https://drug-search-mcp.condev.workers.dev/privacy).
 
 ## Tool annotation justifications
 
@@ -55,9 +55,9 @@ Korean Ministry of Food and Drug Safety") as good practice and per portal norms.
 
 ## Technical facts for the owner-authored privacy policy
 
-The current public `/privacy` and `/terms` pages are intentionally provisional
-until the service owner or qualified counsel replaces them with approved legal
-text. The approved policy should accurately cover:
+The final public `/privacy` and `/terms` pages are served directly from the
+committed `legal/privacy.md` and `legal/terms.md` files. Those files are the
+single source of truth for the published legal text, which accurately covers:
 
 - No account, password, payment data, precise location, government identifier,
   or health-record input is requested.
@@ -69,8 +69,8 @@ text. The approved policy should accurately cover:
 - Public MFDS responses are cached for 24 hours for searches and 48 hours for
   details under a SHA-256 key.
 - Application observability and Wrangler metrics are disabled.
-- The policy must state recipients, retention, user controls, and the support
-  contact in legally approved language.
+- Recipients, retention, user controls, and the support contact are stated in
+  the committed Korean policy.
 
 ## Domain verification checklist
 
@@ -88,7 +88,7 @@ The code and tests already cover the configured-token and unconfigured-token beh
 ## Pre-submission checks
 
 - ✅ Organization/individual identity verified in the OpenAI Platform dashboard (2026-08-09).
-- Confirm the privacy policy and terms URLs are publicly reachable.
+- Confirm the deployed privacy policy and terms URLs match the committed `legal/*.md` files.
 - ✅ MFDS API authorization and attribution requirements confirmed (2026-08-09): authorized service key in use; license is 이용허락범위 제한 없음 (CC0-equivalent).
 - Configure `OPENAI_APPS_CHALLENGE` with the portal-issued value.
 - Submit no screenshots because this server has no UI.
