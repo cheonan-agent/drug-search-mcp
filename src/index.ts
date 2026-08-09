@@ -52,7 +52,9 @@ const SUPPORT_URL = "https://github.com/concertypin/drug-search-mcp/issues";
 /**
  * Extracts the JSON-RPC request id so an over-limit reply is a well-formed
  * JSON-RPC error the MCP client can surface, instead of an opaque 429 body.
- * Batch arrays and malformed bodies fall back to a null id.
+ * Batch arrays, malformed bodies, and ids that are not a string or number
+ * (JSON-RPC 2.0 allows only String, Number, or NULL) fall back to null so
+ * the echoed response stays protocol-valid.
  */
 function jsonRpcRequestId(bodyText: string): unknown {
     try {
@@ -63,7 +65,10 @@ function jsonRpcRequestId(bodyText: string): unknown {
             !Array.isArray(parsed) &&
             "id" in parsed
         ) {
-            return parsed.id;
+            const id: unknown = parsed.id;
+            if (typeof id === "string" || typeof id === "number") {
+                return id;
+            }
         }
     } catch {
         // Not JSON; the error id defaults to null.
@@ -98,14 +103,18 @@ const app = new Hono<{ Bindings: WorkerBindings }>()
         // is rejected with 405 before the transport and DELETE/OPTIONS are
         // stateless noise, so counting them would waste the bucket. Requests
         // from ChatGPT/Codex carry the opaque OpenAI-Ephemeral-User-Id when
-        // available; fall back to the client IP otherwise. The MFDS upstream
-        // quota (~10k/day) is guarded primarily by the response cache.
+        // present and non-empty; fall back to the client IP otherwise. The
+        // MFDS upstream quota (~10k/day) is guarded primarily by the response
+        // cache.
         if (c.req.method !== "POST") {
             return next();
         }
+        // A blank ephemeral-user header (empty or whitespace-only) must not
+        // defeat the IP fallback: it would otherwise charge every such
+        // request to the shared "anonymous" bucket.
         const userKey =
-            c.req.header("OpenAI-Ephemeral-User-Id") ??
-            c.req.header("CF-Connecting-IP") ??
+            c.req.header("OpenAI-Ephemeral-User-Id")?.trim() ||
+            c.req.header("CF-Connecting-IP")?.trim() ||
             "anonymous";
         const outcome = await c.env.MCP_RATE_LIMITER.limit({
             key: "mcp:" + userKey,
