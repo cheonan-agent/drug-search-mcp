@@ -1,5 +1,9 @@
 import { DrugDetailSchema, DrugSummarySchema } from "./types";
 import * as z from "zod";
+
+export const DISCLAIMER =
+    "Notice: Drug information is from public MFDS (Korean Ministry of Food and Drug Safety) data for general reference only and is not medical advice. Consult a qualified doctor or pharmacist before making medication decisions.";
+
 export const searchDrugsInputSchema = z.object({
     query: z.string().describe("The name of the drug to search for"),
     manufacturer: z
@@ -16,6 +20,11 @@ export const searchDrugsInputSchema = z.object({
 });
 export const searchDrugsOutputSchema = z.object({
     results: z.array(DrugSummarySchema).describe("List of drug search results"),
+    disclaimer: z
+        .string()
+        .describe(
+            "Notice that drug information is general reference only and not medical advice."
+        ),
 });
 export const readDrugDetailInputSchema = z.object({
     id: z
@@ -25,4 +34,9 @@ export const readDrugDetailInputSchema = z.object({
 
 export const readDrugDetailOutputSchema = z.object({
     detail: DrugDetailSchema.describe("Drug detail information"),
+    disclaimer: z
+        .string()
+        .describe(
+            "Notice that drug information is general reference only and not medical advice."
+        ),
 });

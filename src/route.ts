@@ -13,6 +13,7 @@ import {
 } from "./api";
 import type { DrugDetail, DrugSummary } from "./types";
 import {
+    DISCLAIMER,
     readDrugDetailInputSchema,
     readDrugDetailOutputSchema,
     searchDrugsInputSchema,
@@ -35,6 +36,7 @@ const DETAIL_CACHE_TTL_SECONDS = 172_800; // 48 hours
 function searchSuccess(results: DrugSummary[]): CallToolResult {
     const structuredContent = {
         results,
+        disclaimer: DISCLAIMER,
     } satisfies z.output<typeof searchDrugsOutputSchema>;
     return {
         content: [
@@ -51,6 +53,7 @@ function searchSuccess(results: DrugSummary[]): CallToolResult {
 function detailSuccess(detail: DrugDetail): CallToolResult {
     const structuredContent = {
         detail,
+        disclaimer: DISCLAIMER,
     } satisfies z.output<typeof readDrugDetailOutputSchema>;
     return {
         content: [

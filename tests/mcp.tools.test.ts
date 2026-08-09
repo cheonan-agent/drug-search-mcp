@@ -2,7 +2,11 @@ import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createMcpServer } from "@/route";
-import { readDrugDetailOutputSchema, searchDrugsOutputSchema } from "@/schema";
+import {
+    DISCLAIMER,
+    readDrugDetailOutputSchema,
+    searchDrugsOutputSchema,
+} from "@/schema";
 import {
     EASY_DRUG_ITEM,
     EASY_DRUG_LIST_PATH,
@@ -75,6 +79,7 @@ describe("search_drugs", () => {
             name: EASY_DRUG_ITEM.itemName,
             manufacturer: EASY_DRUG_ITEM.entpName,
         });
+        expect(output.disclaimer).toBe(DISCLAIMER);
         assertTextMirror(result);
     });
 
@@ -138,7 +143,10 @@ describe("search_drugs", () => {
         });
         const result = await callTool("search_drugs", { query: "없는약" });
         expect(result.isError).toBe(false);
-        expect(result.structuredContent).toEqual({ results: [] });
+        expect(result.structuredContent).toEqual({
+            results: [],
+            disclaimer: DISCLAIMER,
+        });
         assertTextMirror(result);
     });
 
@@ -214,6 +222,7 @@ describe("read_drug_detail", () => {
             name: EASY_DRUG_ITEM.itemName,
             manufacturer: EASY_DRUG_ITEM.entpName,
         });
+        expect(output.disclaimer).toBe(DISCLAIMER);
         assertTextMirror(result);
     });
 

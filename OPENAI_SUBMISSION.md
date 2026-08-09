@@ -23,6 +23,8 @@ Korea Drug Info lets users search Korean medicines and read structured details s
 
 The service provides general reference information only. It is not medical advice, diagnosis, treatment, prescribing, a pharmacy, or a drug seller. Users should consult a qualified doctor or pharmacist and verify important information with the official MFDS source and the product labeling.
 
+Every `search_drugs` and `read_drug_detail` result also includes a short notice that the drug information is general reference only and not medical advice. Tool descriptions are intentionally kept factual (no disclaimer text) so the notice does not influence model behavior through description parsing.
+
 ## Tool annotation justifications
 
 ### `search_drugs`
