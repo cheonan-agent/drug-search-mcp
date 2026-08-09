@@ -45,9 +45,13 @@ Every `search_drugs` and `read_drug_detail` result also includes a short notice 
 
 The MCP endpoint does not require end-user authentication. The MFDS service credential is held server-side and is never returned to clients. Lookup parameters are sent to the MFDS public APIs through the Korean Public Data Portal. The service uses the authorized public API rather than scraping MFDS web pages, applies its own request limits, and caches successful public responses to reduce upstream traffic.
 
-Before submission, confirm the current Korean Public Data Portal usage terms and any required source attribution for the specific MFDS services. The listing description should retain the MFDS attribution above.
-
-Research status (2026-08-09, secondary sources): MFDS drug datasets on the portal are commonly released as CC-Zero (공공누리 제0유형) or 공공누리 제1유형 (attribution required; free use, modification, and commercial use otherwise). The listing's full description already names the provider ("official Korean Public Data Portal APIs operated by the Korean Ministry of Food and Drug Safety"), which satisfies the short attribution form ("출처: 식품의약품안전처(공공데이터포털 www.data.go.kr)"). Final confirmation of the exact license type for `DrbEasyDrugInfoService` and `DrugPrdtPrmsnInfoService07` must be done on their data.go.kr detail pages (portal login required); this does not block the code, only the final submission wording.
+License status (confirmed by the service owner on 2026-08-09 via the data.go.kr
+detail pages): both `DrbEasyDrugInfoService` and `DrugPrdtPrmsnInfoService07`
+state 이용허락범위 제한 없음 (no usage restrictions) — functionally equivalent
+to CC0 / 공공누리 제0유형: free use, modification, and commercial use are
+permitted, and attribution is not legally required. The listing still retains
+the MFDS attribution ("official Korean Public Data Portal APIs operated by the
+Korean Ministry of Food and Drug Safety") as good practice and per portal norms.
 
 ## Technical facts for the owner-authored privacy policy
 
@@ -83,9 +87,9 @@ The code and tests already cover the configured-token and unconfigured-token beh
 
 ## Pre-submission checks
 
-- Verify organization/individual identity in the OpenAI Platform dashboard.
+- ✅ Organization/individual identity verified in the OpenAI Platform dashboard (2026-08-09).
 - Confirm the privacy policy and terms URLs are publicly reachable.
-- Confirm the MFDS API authorization and attribution requirements.
+- ✅ MFDS API authorization and attribution requirements confirmed (2026-08-09): authorized service key in use; license is 이용허락범위 제한 없음 (CC0-equivalent).
 - Configure `OPENAI_APPS_CHALLENGE` with the portal-issued value.
 - Submit no screenshots because this server has no UI.
 - Re-run the production MCP client check for `search_drugs` and `read_drug_detail` after the final deployment.
