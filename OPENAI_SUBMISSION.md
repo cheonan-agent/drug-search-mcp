@@ -47,6 +47,8 @@ The MCP endpoint does not require end-user authentication. The MFDS service cred
 
 Before submission, confirm the current Korean Public Data Portal usage terms and any required source attribution for the specific MFDS services. The listing description should retain the MFDS attribution above.
 
+Research status (2026-08-09, secondary sources): MFDS drug datasets on the portal are commonly released as CC-Zero (공공누리 제0유형) or 공공누리 제1유형 (attribution required; free use, modification, and commercial use otherwise). The listing's full description already names the provider ("official Korean Public Data Portal APIs operated by the Korean Ministry of Food and Drug Safety"), which satisfies the short attribution form ("출처: 식품의약품안전처(공공데이터포털 www.data.go.kr)"). Final confirmation of the exact license type for `DrbEasyDrugInfoService` and `DrugPrdtPrmsnInfoService07` must be done on their data.go.kr detail pages (portal login required); this does not block the code, only the final submission wording.
+
 ## Technical facts for the owner-authored privacy policy
 
 The current public `/privacy` and `/terms` pages are intentionally provisional
