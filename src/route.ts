@@ -100,7 +100,7 @@ export function createMcpServer(
             annotations: {
                 destructiveHint: false,
                 idempotentHint: true,
-                openWorldHint: true,
+                openWorldHint: false,
                 readOnlyHint: true,
                 title: "Search for drugs",
             },
@@ -177,7 +177,7 @@ export function createMcpServer(
             annotations: {
                 destructiveHint: false,
                 idempotentHint: true,
-                openWorldHint: true,
+                openWorldHint: false,
                 readOnlyHint: true,
                 title: "Get drug details",
             },

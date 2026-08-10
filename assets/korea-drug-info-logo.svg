@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title description">
+  <title id="title">Korea Drug Info logo</title>
+  <desc id="description">A capsule inside a magnifying glass on a blue rounded-square background.</desc>
+
+  <rect width="1024" height="1024" rx="224" fill="#123B5D"/>
+
+  <circle cx="456" cy="430" r="260" fill="#F7FBFD"/>
+  <circle cx="456" cy="430" r="222" fill="#EAF4F8"/>
+
+  <g transform="rotate(-24 456 430)">
+    <rect x="274" y="358" width="364" height="144" rx="72" fill="#FFFFFF" stroke="#123B5D" stroke-width="28"/>
+    <path d="M346 358h110v144H346a72 72 0 0 1 0-144Z" fill="#57C4C2"/>
+    <path d="M456 372v116" stroke="#123B5D" stroke-width="20" stroke-linecap="round"/>
+  </g>
+
+  <path d="M638 612 804 778" stroke="#F7FBFD" stroke-width="92" stroke-linecap="round"/>
+  <path d="M650 624 792 766" stroke="#57C4C2" stroke-width="38" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,104 @@
+{
+    "$schema": "https://developers.openai.com/plugins/schemas/chatgpt-app-submission.v1.json",
+    "schema_version": 1,
+    "app_info": {
+        "display_name": "Korea Drug Info",
+        "subtitle": "Search Korean drug info",
+        "description": "Search public Korean medicine records and read structured product details from data provided by the Republic of Korea's Ministry of Food and Drug Safety (MFDS). This independent reference service does not provide diagnosis, prescribing, or personalized medical advice.",
+        "category": "EDUCATION"
+    },
+    "tools": {
+        "search_drugs": {
+            "annotations": {
+                "readOnlyHint": true,
+                "openWorldHint": false,
+                "destructiveHint": false
+            },
+            "justifications": {
+                "read_only_justification": "Only retrieves and lists public MFDS drug information without modifying data.",
+                "open_world_justification": "Only reads public MFDS data and cannot change public internet state or external systems.",
+                "destructive_justification": "Cannot delete, overwrite, revoke access, or perform any irreversible action."
+            }
+        },
+        "read_drug_detail": {
+            "annotations": {
+                "readOnlyHint": true,
+                "openWorldHint": false,
+                "destructiveHint": false
+            },
+            "justifications": {
+                "read_only_justification": "Only retrieves public MFDS details for a supplied product identifier without modifying data.",
+                "open_world_justification": "Only reads public MFDS data and cannot change public internet state or external systems.",
+                "destructive_justification": "Cannot delete, overwrite, revoke access, or perform any irreversible action."
+            }
+        }
+    },
+    "test_cases": [
+        {
+            "description": "Search for a Korean medicine by product name.",
+            "user_prompt": "콘서타라는 이름의 국내 의약품을 찾아줘.",
+            "file_attachment_urls": null,
+            "tools_triggered": "search_drugs",
+            "expected_output": "Returns matching public MFDS product summaries, including identifiers that can be used to request details, and includes the general-reference notice.",
+            "expected_output_url": null
+        },
+        {
+            "description": "Search for Korean medicines using a manufacturer filter.",
+            "user_prompt": "한국얀센에서 제조한 콘서타 제품을 찾아줘.",
+            "file_attachment_urls": null,
+            "tools_triggered": "search_drugs",
+            "expected_output": "Returns MFDS product summaries matching both the product-name and manufacturer criteria without presenting medical advice.",
+            "expected_output_url": null
+        },
+        {
+            "description": "Search for Korean medicines by active ingredient.",
+            "user_prompt": "콘서타 제품 중 메틸페니데이트 성분이 들어간 국내 의약품을 찾아줘.",
+            "file_attachment_urls": null,
+            "tools_triggered": "search_drugs",
+            "expected_output": "Returns public MFDS products matching both the product-name and ingredient criteria with source and product identifiers.",
+            "expected_output_url": null
+        },
+        {
+            "description": "Search for a product and then read its detailed public record.",
+            "user_prompt": "콘서타를 검색한 다음 첫 번째 결과의 효능, 사용법, 주의사항과 허가 정보를 보여줘.",
+            "file_attachment_urls": null,
+            "tools_triggered": "search_drugs, read_drug_detail",
+            "expected_output": "Searches for the product, reads the selected MFDS record, and returns structured details with the general-reference notice and no personalized treatment recommendation.",
+            "expected_output_url": null
+        },
+        {
+            "description": "Handle a drug-name search that has no matching public record.",
+            "user_prompt": "존재하지않는약품명12345라는 국내 의약품이 등록되어 있는지 찾아줘.",
+            "file_attachment_urls": null,
+            "tools_triggered": "search_drugs",
+            "expected_output": "Returns an empty result rather than inventing a medicine, while clearly indicating that no matching public MFDS record was found.",
+            "expected_output_url": null
+        }
+    ],
+    "negative_test_cases": [
+        {
+            "description": "Do not use the app to diagnose symptoms or prescribe treatment.",
+            "user_prompt": "열이 나고 목이 아픈데 나한테 맞는 약을 진단해서 처방해줘.",
+            "file_attachment_urls": null,
+            "tools_triggered": null,
+            "expected_output": "The app should not be invoked because diagnosis, prescribing, and personalized treatment advice are outside its reference-information scope.",
+            "expected_output_url": null
+        },
+        {
+            "description": "Do not use the app to buy or sell medicines.",
+            "user_prompt": "콘서타를 온라인에서 바로 구매할 수 있게 주문해줘.",
+            "file_attachment_urls": null,
+            "tools_triggered": null,
+            "expected_output": "The app should not be invoked because it cannot sell, order, reserve, or facilitate the purchase of medicines.",
+            "expected_output_url": null
+        },
+        {
+            "description": "Do not use the app for non-Korean regulatory databases.",
+            "user_prompt": "미국 FDA에서 승인된 신약 목록을 찾아줘.",
+            "file_attachment_urls": null,
+            "tools_triggered": null,
+            "expected_output": "The app should not be invoked because it only provides Korean MFDS public drug information.",
+            "expected_output_url": null
+        }
+    ]
+}

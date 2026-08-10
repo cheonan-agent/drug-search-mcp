@@ -110,7 +110,7 @@ function assertToolAnnotations(tool: unknown): void {
     expect(tool.annotations.readOnlyHint).toBe(true);
     expect(tool.annotations.destructiveHint).toBe(false);
     expect(tool.annotations.idempotentHint).toBe(true);
-    expect(tool.annotations.openWorldHint).toBe(true);
+    expect(tool.annotations.openWorldHint).toBe(false);
 }
 
 function propertyDescription(schema: unknown, property: string): unknown {

@@ -11,15 +11,17 @@
 - **Privacy policy:** `https://drug-search-mcp.condev.workers.dev/privacy`
 - **Terms:** `https://drug-search-mcp.condev.workers.dev/terms`
 - **Support:** `https://drug-search-mcp.condev.workers.dev/support`
+- **Logo:** `assets/korea-drug-info-logo.png` (submission asset), with `assets/korea-drug-info-logo.svg` as the editable source.
+- **Availability:** Republic of Korea (South Korea) only.
 - **UI:** None. Do not submit screenshots or configure iframe/frame domains.
 
 ## Short description
 
-Search and read Korean drug information from public Ministry of Food and Drug Safety (MFDS) data.
+Search and read Korean drug information from public data provided by the Republic of Korea's Ministry of Food and Drug Safety (MFDS).
 
 ## Full description
 
-Korea Drug Info lets users search Korean medicines and read structured details such as efficacy, usage, precautions, interactions, side effects, storage, permit information, and cancellation information when supplied by MFDS. It uses the official Korean Public Data Portal APIs operated by the Korean Ministry of Food and Drug Safety, normalizes their responses, and converts regulatory document content into readable Markdown.
+Korea Drug Info lets users search Korean medicines and read structured details such as efficacy, usage, precautions, interactions, side effects, storage, permit information, and cancellation information when supplied by MFDS. It uses authorized Korean Public Data Portal APIs operated by the Republic of Korea's Ministry of Food and Drug Safety (MFDS), normalizes their responses, and converts regulatory document content into readable Markdown. Korea Drug Info is an independent information service and is not an official MFDS application.
 
 The service provides general reference information only. It is not medical advice, diagnosis, treatment, prescribing, a pharmacy, or a drug seller. Users should consult a qualified doctor or pharmacist and verify important information with the official MFDS source and the product labeling.
 
@@ -32,14 +34,14 @@ Every `search_drugs` and `read_drug_detail` result includes a short notice that 
 - **readOnlyHint: true** — The tool only retrieves and lists public drug information. It does not create, modify, delete, or publish anything.
 - **destructiveHint: false** — The tool has no destructive or state-changing operation.
 - **idempotentHint: true** — Repeating the same search has no external side effect; it only retrieves data.
-- **openWorldHint: true** — The tool makes a read-only network request to the external MFDS public API, which is outside the current MCP process. It does not modify that external system.
+- **openWorldHint: false** — The tool only reads public MFDS data and cannot change public internet state or any external third-party system.
 
 ### `read_drug_detail`
 
 - **readOnlyHint: true** — The tool only retrieves public details for the supplied MFDS item sequence number.
 - **destructiveHint: false** — The tool has no destructive or state-changing operation.
 - **idempotentHint: true** — Repeating the same detail lookup has no external side effect.
-- **openWorldHint: true** — The tool makes a read-only network request to the external MFDS public API, which is outside the current MCP process. It does not modify that external system.
+- **openWorldHint: false** — The tool only reads public MFDS data and cannot change public internet state or any external third-party system.
 
 ## Authentication and third-party API disclosure
 
