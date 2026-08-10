@@ -12,6 +12,7 @@
 - **Terms:** `https://drug-search-mcp.condev.workers.dev/terms`
 - **Support:** `https://drug-search-mcp.condev.workers.dev/support`
 - **Logo:** `assets/korea-drug-info-logo.png` (submission asset), with `assets/korea-drug-info-logo.svg` as the editable source.
+- **Demo video:** `assets/korea-drug-info-demo.mp4` (submission asset); after publication, use `https://raw.githubusercontent.com/concertypin/drug-search-mcp/main/assets/korea-drug-info-demo.mp4` when the portal requires a public URL.
 - **Availability:** Republic of Korea (South Korea) only.
 - **UI:** None. Do not submit screenshots or configure iframe/frame domains.
 
@@ -34,14 +35,14 @@ Every `search_drugs` and `read_drug_detail` result includes a short notice that 
 - **readOnlyHint: true** — The tool only retrieves and lists public drug information. It does not create, modify, delete, or publish anything.
 - **destructiveHint: false** — The tool has no destructive or state-changing operation.
 - **idempotentHint: true** — Repeating the same search has no external side effect; it only retrieves data.
-- **openWorldHint: false** — The tool only reads public MFDS data and cannot change public internet state or any external third-party system.
+- **openWorldHint: true** — The tool queries the external MFDS public API to retrieve current public drug information without modifying that system.
 
 ### `read_drug_detail`
 
 - **readOnlyHint: true** — The tool only retrieves public details for the supplied MFDS item sequence number.
 - **destructiveHint: false** — The tool has no destructive or state-changing operation.
 - **idempotentHint: true** — Repeating the same detail lookup has no external side effect.
-- **openWorldHint: false** — The tool only reads public MFDS data and cannot change public internet state or any external third-party system.
+- **openWorldHint: true** — The tool queries the external MFDS public API to retrieve current public drug information without modifying that system.
 
 ## Authentication and third-party API disclosure
 

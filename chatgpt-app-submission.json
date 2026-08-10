@@ -11,24 +11,24 @@
         "search_drugs": {
             "annotations": {
                 "readOnlyHint": true,
-                "openWorldHint": false,
+                "openWorldHint": true,
                 "destructiveHint": false
             },
             "justifications": {
                 "read_only_justification": "Only retrieves and lists public MFDS drug information without modifying data.",
-                "open_world_justification": "Only reads public MFDS data and cannot change public internet state or external systems.",
+                "open_world_justification": "Queries the external MFDS public API to retrieve current public drug information without modifying that system.",
                 "destructive_justification": "Cannot delete, overwrite, revoke access, or perform any irreversible action."
             }
         },
         "read_drug_detail": {
             "annotations": {
                 "readOnlyHint": true,
-                "openWorldHint": false,
+                "openWorldHint": true,
                 "destructiveHint": false
             },
             "justifications": {
                 "read_only_justification": "Only retrieves public MFDS details for a supplied product identifier without modifying data.",
-                "open_world_justification": "Only reads public MFDS data and cannot change public internet state or external systems.",
+                "open_world_justification": "Queries the external MFDS public API to retrieve current public drug information without modifying that system.",
                 "destructive_justification": "Cannot delete, overwrite, revoke access, or perform any irreversible action."
             }
         }
