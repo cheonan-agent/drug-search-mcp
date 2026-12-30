@@ -37,7 +37,7 @@ export const EasyDrugResponseSchema = z.object({
         .optional(),
 });
 
-// --- Permission Info (07 - List) API Types ---
+// --- Permission Info (08 - List) API Types ---
 
 export const PermissionDrugListItemSchema = z.object({
     ENTP_NAME: z.string().nullable().optional(),
@@ -66,7 +66,7 @@ export const PermissionDrugListResponseSchema = z.object({
         .optional(),
 });
 
-// --- Permission Info (06 - Detail) API Types ---
+// --- Permission Info (08 - Detail) API Types ---
 
 export const PermissionDrugDetailItemSchema = z.object({
     ITEM_NAME: z.string().nullable().optional(),

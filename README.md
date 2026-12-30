@@ -65,7 +65,7 @@ Get detailed information about a specific drug using its ID (Item Sequence Numbe
 This server uses two Korean public APIs:
 
 1. **EasyDrug (e약은요)**: Consumer-friendly drug information with easy-to-understand efficacy, usage, and precautions.
-2. **PermissionInfo (DrugPrdtPrmsnInfoService07)**: Official drug permission information with detailed regulatory data.
+2. **PermissionInfo (DrugPrdtPrmsnInfoService08)**: Official drug permission information with detailed regulatory data.
 
 ## Getting Started
 
