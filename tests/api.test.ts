@@ -315,33 +315,69 @@ describe("MFDS request behavior", () => {
         expect(result).toEqual([]);
     });
 
-    it("uses an 8-second AbortSignal timeout and propagates aborts", async () => {
-        const controller = new AbortController();
+    it("gives up after three stalled attempts of 3 seconds each", async () => {
+        // A fresh, already expired signal per attempt stands in for the wait.
         const timeoutSpy = vi
             .spyOn(AbortSignal, "timeout")
-            .mockReturnValue(controller.signal);
-        const fetchMock = vi.fn<
-            (
-                _input: unknown,
-                init?: { signal?: AbortSignal }
-            ) => Promise<Response>
-        >(
-            (_input, init) =>
-                new Promise<Response>((_resolve, reject) => {
-                    init?.signal?.addEventListener("abort", () =>
-                        reject(new Error("aborted"))
-                    );
-                })
-        );
+            .mockImplementation(() =>
+                AbortSignal.abort(new Error("timed out"))
+            );
+        const fetchMock = vi.fn<typeof fetch>(async (_input, init) => {
+            init?.signal?.throwIfAborted();
+            return jsonResponse(upstreamPermissionList);
+        });
         vi.stubGlobal("fetch", fetchMock);
 
-        const searchPromise = searchEasyDrugs(SERVICE_KEY, {
-            itemName: "콘서타",
-        });
-        expect(timeoutSpy).toHaveBeenCalledWith(8_000);
-        controller.abort();
-        await expect(searchPromise).rejects.toThrow("aborted");
+        await expect(
+            searchPermissionDrugs(SERVICE_KEY, { item_name: "콘서타" })
+        ).rejects.toThrow("timed out");
+        expect(fetchMock).toHaveBeenCalledTimes(3);
+        expect(timeoutSpy.mock.calls).toEqual([[3_000], [3_000], [3_000]]);
     });
+
+    it.each<[string, () => Response]>([
+        [
+            "a dropped connection",
+            () => {
+                throw new TypeError("Network connection lost.");
+            },
+        ],
+        ["a 5xx response", () => new Response("boom", { status: 503 })],
+        [
+            "a body that breaks off",
+            () =>
+                new Response(
+                    new ReadableStream({
+                        start: (stream) => stream.error(new Error("reset")),
+                    })
+                ),
+        ],
+    ])("recovers on the next attempt after %s", async (_name, fail) => {
+        const fetchMock = stubMfdsFetch({
+            permissionList: () =>
+                fetchMock.mock.calls.length === 1
+                    ? fail()
+                    : jsonResponse(upstreamPermissionList),
+        });
+        const items = await searchPermissionDrugs(SERVICE_KEY, {
+            item_name: "콘서타",
+        });
+        expect(items).toHaveLength(4);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([401, 429])(
+        "does not spend quota retrying a %i response",
+        async (status) => {
+            const fetchMock = stubMfdsFetch({
+                permissionList: () => new Response("denied", { status }),
+            });
+            await expect(
+                searchPermissionDrugs(SERVICE_KEY, { item_name: "콘서타" })
+            ).rejects.toThrow(`API Request failed: ${status}`);
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+        }
+    );
 
     it("treats a real EasyDrug empty response as an empty result", async () => {
         stubMfdsFetch({
