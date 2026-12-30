@@ -353,6 +353,74 @@ describe("MFDS request behavior", () => {
         expect(result).toEqual([]);
     });
 
+    // Full URLs are spelled out on purpose: MFDS retires old service versions,
+    // so a wrong service or operation name must fail here.
+    it("sends the exact request for each MFDS operation", async () => {
+        const fetchMock = stubMfdsFetch({
+            easyDrugList: () => jsonResponse(upstreamEasyDrugList),
+            permissionList: () => jsonResponse(upstreamEasyDrugList),
+            permissionDetail: () => jsonResponse(upstreamEasyDrugList),
+        });
+        await searchEasyDrugs(SERVICE_KEY, {
+            itemName: "콘서타",
+            entpName: "한국얀센",
+            itemSeq: "201501271",
+        });
+        await searchPermissionDrugs(SERVICE_KEY, {
+            item_name: "콘서타",
+            entp_name: "한국얀센",
+            item_ingr_name: "Methylphenidate",
+        });
+        await getPermissionDrugDetail(SERVICE_KEY, { item_seq: "201501271" });
+
+        const requests = fetchMock.mock.calls.map(([input]) => {
+            const url = new URL(String(input));
+            return {
+                endpoint: url.origin + url.pathname,
+                params: Object.fromEntries(url.searchParams),
+            };
+        });
+        expect(requests).toEqual([
+            {
+                endpoint:
+                    "https://apis.data.go.kr/1471000/DrbEasyDrugInfoService/getDrbEasyDrugList",
+                params: {
+                    serviceKey: SERVICE_KEY,
+                    type: "json",
+                    numOfRows: "10",
+                    pageNo: "1",
+                    itemName: "콘서타",
+                    entpName: "한국얀센",
+                    itemSeq: "201501271",
+                },
+            },
+            {
+                endpoint:
+                    "https://apis.data.go.kr/1471000/DrugPrdtPrmsnInfoService08/getDrugPrdtPrmsnInq08",
+                params: {
+                    serviceKey: SERVICE_KEY,
+                    type: "json",
+                    numOfRows: "10",
+                    pageNo: "1",
+                    item_name: "콘서타",
+                    entp_name: "한국얀센",
+                    item_ingr_name: "Methylphenidate",
+                },
+            },
+            {
+                endpoint:
+                    "https://apis.data.go.kr/1471000/DrugPrdtPrmsnInfoService08/getDrugPrdtPrmsnDtlInq08",
+                params: {
+                    serviceKey: SERVICE_KEY,
+                    type: "json",
+                    numOfRows: "1",
+                    pageNo: "1",
+                    item_seq: "201501271",
+                },
+            },
+        ]);
+    });
+
     it("round-trips real upstream Korean text intact", async () => {
         stubMfdsFetch({
             permissionList: () => jsonResponse(upstreamPermissionList),
