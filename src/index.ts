@@ -1,4 +1,5 @@
 import { createMcpServer, type McpBindings } from "./route";
+import { createOpenAiIpCheck } from "./openai-ip";
 import { StreamableHTTPTransport } from "@hono/mcp";
 import { Hono } from "hono";
 import privacyText from "../legal/privacy.md?raw";
@@ -48,6 +49,8 @@ function jsonRpcRequestId(bodyText: string): unknown {
     return null;
 }
 
+const isOpenAiIp = createOpenAiIpCheck();
+
 const app = new Hono<{ Bindings: WorkerBindings }>()
     .use("*", async (c, next) => {
         // CORS allow all
@@ -73,21 +76,26 @@ const app = new Hono<{ Bindings: WorkerBindings }>()
     .use("/mcp", async (c, next) => {
         // Rate limit MCP JSON-RPC POSTs. Only POST is charged: the GET stream
         // is rejected with 405 before the transport and DELETE/OPTIONS are
-        // stateless noise, so counting them would waste the bucket. Requests
-        // from ChatGPT/Codex carry the opaque OpenAI-Ephemeral-User-Id when
-        // present and non-empty; fall back to the client IP otherwise. The
-        // MFDS upstream quota (~10k/day) is guarded primarily by the response
+        // stateless noise, so counting them would waste the bucket. The MFDS
+        // upstream quota (~10k/day) is guarded primarily by the response
         // cache.
         if (c.req.method !== "POST") {
             return next();
         }
-        // A blank ephemeral-user header (empty or whitespace-only) must not
-        // defeat the IP fallback: it would otherwise charge every such
-        // request to the shared "anonymous" bucket.
+        // ChatGPT users share OpenAI's egress IPs, so they are told apart by
+        // the opaque OpenAI-Ephemeral-User-Id header. Anyone can send that
+        // header, so it only counts when the request comes from an OpenAI IP;
+        // otherwise a client could dodge the limit by changing it every time.
+        // A blank header falls back to the IP too, instead of charging every
+        // such request to the shared "anonymous" bucket.
+        const clientIp = c.req.header("CF-Connecting-IP")?.trim();
+        const ephemeralUserId = c.req
+            .header("OpenAI-Ephemeral-User-Id")
+            ?.trim();
         const userKey =
-            c.req.header("OpenAI-Ephemeral-User-Id")?.trim() ||
-            c.req.header("CF-Connecting-IP")?.trim() ||
-            "anonymous";
+            ephemeralUserId && (await isOpenAiIp(clientIp))
+                ? ephemeralUserId
+                : clientIp || "anonymous";
         const outcome = await c.env.MCP_RATE_LIMITER.limit({
             key: "mcp:" + userKey,
         });

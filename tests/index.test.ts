@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StreamableHTTPTransport } from "@hono/mcp";
 import app, { PRIVACY_TEXT, TERMS_TEXT, type WorkerBindings } from "@/index";
 import privacyMd from "../legal/privacy.md?raw";
@@ -17,7 +17,19 @@ function makeEnv(overrides: Partial<WorkerBindings> = {}): WorkerBindings {
     } satisfies WorkerBindings;
 }
 
+// The first address of a range in the bundled OpenAI list.
+const OPENAI_IP = "104.208.184.192";
+
+beforeEach(() => {
+    // Keep the OpenAI range refresh offline; the bundled list stays in use.
+    vi.stubGlobal(
+        "fetch",
+        vi.fn<typeof fetch>().mockRejectedValue(new Error("offline"))
+    );
+});
+
 afterEach(() => {
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
 });
 
@@ -146,7 +158,7 @@ describe("rate limiting", () => {
     it("returns 429 with Retry-After when the limiter denies", async () => {
         const serviceKeyMarker = "MFDS_SERVICE_KEY_MARKER_7c21";
         const ephemeralMarker = "EPHEMERAL_USER_MARKER_3a94";
-        const ipMarker = "CLIENT_IP_MARKER_6e58";
+        const ipMarker = OPENAI_IP;
         const queryMarker = "QUERY_MARKER_d1b7";
         const limit = vi
             .fn<LimiterMock>()
@@ -189,7 +201,7 @@ describe("rate limiting", () => {
             },
         });
         // The denial still keys the rate limit by the ephemeral user id,
-        // which takes precedence over the client IP header.
+        // which takes precedence over the client IP for OpenAI traffic.
         expect(limit).toHaveBeenCalledWith({ key: `mcp:${ephemeralMarker}` });
         // The serialized 429 must not leak any request secret or fixture value.
         const serialized = JSON.stringify(body);
@@ -249,7 +261,7 @@ describe("rate limiting", () => {
         expect(body).toMatchObject({ id: null, error: { code: -32003 } });
     });
 
-    it("keys the rate limit by the OpenAI ephemeral user id when present", async () => {
+    it("keys the rate limit by the OpenAI ephemeral user id when sent from an OpenAI IP", async () => {
         const limit = vi.fn<LimiterMock>().mockResolvedValue({ success: true });
         vi.spyOn(
             StreamableHTTPTransport.prototype,
@@ -262,6 +274,7 @@ describe("rate limiting", () => {
                 headers: {
                     "content-type": "application/json",
                     "OpenAI-Ephemeral-User-Id": "user-abc123",
+                    "CF-Connecting-IP": OPENAI_IP,
                 },
                 body: "{}",
             },
@@ -269,6 +282,33 @@ describe("rate limiting", () => {
         );
         expect(res.status).toBe(200);
         expect(limit).toHaveBeenCalledWith({ key: "mcp:user-abc123" });
+    });
+
+    it("ignores a changing ephemeral user id from a non-OpenAI IP", async () => {
+        const limit = vi.fn<LimiterMock>().mockResolvedValue({ success: true });
+        vi.spyOn(
+            StreamableHTTPTransport.prototype,
+            "handleRequest"
+        ).mockImplementation(async () => new Response("ok", { status: 200 }));
+        for (const spoofedId of ["spoofed-1", "spoofed-2"]) {
+            await app.request(
+                "/mcp",
+                {
+                    method: "POST",
+                    headers: {
+                        "content-type": "application/json",
+                        "OpenAI-Ephemeral-User-Id": spoofedId,
+                        "CF-Connecting-IP": "203.0.113.7",
+                    },
+                    body: "{}",
+                },
+                makeEnv({ MCP_RATE_LIMITER: { limit } })
+            );
+        }
+        expect(limit.mock.calls).toEqual([
+            [{ key: "mcp:203.0.113.7" }],
+            [{ key: "mcp:203.0.113.7" }],
+        ]);
     });
 
     it.each(["", "   "])(
@@ -288,14 +328,14 @@ describe("rate limiting", () => {
                     headers: {
                         "content-type": "application/json",
                         "OpenAI-Ephemeral-User-Id": ephemeralId,
-                        "CF-Connecting-IP": "203.0.113.7",
+                        "CF-Connecting-IP": OPENAI_IP,
                     },
                     body: "{}",
                 },
                 makeEnv({ MCP_RATE_LIMITER: { limit } })
             );
             expect(res.status).toBe(200);
-            expect(limit).toHaveBeenCalledWith({ key: "mcp:203.0.113.7" });
+            expect(limit).toHaveBeenCalledWith({ key: `mcp:${OPENAI_IP}` });
         }
     );
 
