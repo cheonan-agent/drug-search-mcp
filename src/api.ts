@@ -16,7 +16,10 @@ const EASY_DRUG_BASE_URL =
 const PERMISSION_BASE_URL =
     "https://apis.data.go.kr/1471000/DrugPrdtPrmsnInfoService08";
 
-const REQUEST_TIMEOUT_MS = 8_000;
+// MFDS usually answers within 2 seconds but sometimes never responds, so a
+// short timeout with retries recovers faster than one long wait.
+const REQUEST_TIMEOUT_MS = 3_000;
+const MAX_ATTEMPTS = 3;
 
 export interface ApiRequestOptions {
     cache?: Cache;
@@ -93,6 +96,29 @@ async function buildCacheRequest(
     });
 }
 
+/**
+ * Fetches an MFDS URL and reads its body, retrying dropped connections,
+ * timeouts, and 5xx responses. Other statuses are returned to the caller.
+ */
+async function fetchWithRetry(
+    url: string
+): Promise<{ response: Response; body: string }> {
+    for (let attempt = 1; ; attempt++) {
+        try {
+            const response = await fetch(url, {
+                signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+            });
+            // The body is read here so that a stall mid-body is retried too.
+            const body = await response.text();
+            if (response.status < 500 || attempt === MAX_ATTEMPTS) {
+                return { response, body };
+            }
+        } catch (error) {
+            if (attempt === MAX_ATTEMPTS) throw error;
+        }
+    }
+}
+
 async function fetchJson<
     T extends { header: { resultCode: string; resultMsg: string } },
 >(
@@ -133,9 +159,7 @@ async function fetchJson<
         }
     }
 
-    const response = await fetch(url, {
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
+    const { response, body } = await fetchWithRetry(url);
     if (response.status === 404) {
         return null; // Not found is treated as null result
     }
@@ -144,7 +168,7 @@ async function fetchJson<
             `API Request failed: ${response.status} ${response.statusText}`
         );
     }
-    const data = await response.json();
+    const data: unknown = JSON.parse(body);
     const parsed = await validateEnvelope(data, schema, endpointLabel);
 
     if (
