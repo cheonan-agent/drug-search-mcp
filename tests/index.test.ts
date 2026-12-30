@@ -1,12 +1,17 @@
+import {
+    Client,
+    StreamableHTTPClientTransport,
+} from "@modelcontextprotocol/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { StreamableHTTPTransport } from "@hono/mcp";
-import app, { PRIVACY_TEXT, TERMS_TEXT, type WorkerBindings } from "@/index";
-import privacyMd from "../legal/privacy.md?raw";
-import termsMd from "../legal/terms.md?raw";
+
+import app, { PRIVACY_TEXT, TERMS_TEXT } from "@/index";
+import type { Env } from "@/types";
+import privacyMd from "~/legal/privacy.md?raw";
+import termsMd from "~/legal/terms.md?raw";
 
 type LimiterMock = (options: { key: string }) => Promise<{ success: boolean }>;
 
-function makeEnv(overrides: Partial<WorkerBindings> = {}): WorkerBindings {
+function makeEnv(overrides: Partial<Env> = {}): Env {
     return {
         MFDS_SERVICE_KEY: "test-key",
         MCP_RATE_LIMITER: {
@@ -14,8 +19,14 @@ function makeEnv(overrides: Partial<WorkerBindings> = {}): WorkerBindings {
         },
         OPENAI_APPS_CHALLENGE: undefined,
         ...overrides,
-    } satisfies WorkerBindings;
+    } satisfies Env;
 }
+
+const LIST_TOOLS = JSON.stringify({
+    jsonrpc: "2.0",
+    id: 1,
+    method: "tools/list",
+});
 
 afterEach(() => {
     vi.restoreAllMocks();
@@ -161,6 +172,7 @@ describe("rate limiting", () => {
                 method: "POST",
                 headers: {
                     "content-type": "application/json",
+                    accept: "application/json, text/event-stream",
                     "OpenAI-Ephemeral-User-Id": ephemeralMarker,
                     "CF-Connecting-IP": ipMarker,
                 },
@@ -251,19 +263,16 @@ describe("rate limiting", () => {
 
     it("keys the rate limit by the OpenAI ephemeral user id when present", async () => {
         const limit = vi.fn<LimiterMock>().mockResolvedValue({ success: true });
-        vi.spyOn(
-            StreamableHTTPTransport.prototype,
-            "handleRequest"
-        ).mockResolvedValue(new Response("ok", { status: 200 }));
         const res = await app.request(
             "/mcp",
             {
                 method: "POST",
                 headers: {
                     "content-type": "application/json",
+                    accept: "application/json, text/event-stream",
                     "OpenAI-Ephemeral-User-Id": "user-abc123",
                 },
-                body: "{}",
+                body: LIST_TOOLS,
             },
             makeEnv({ MCP_RATE_LIMITER: { limit } })
         );
@@ -277,20 +286,17 @@ describe("rate limiting", () => {
             const limit = vi
                 .fn<LimiterMock>()
                 .mockResolvedValue({ success: true });
-            vi.spyOn(
-                StreamableHTTPTransport.prototype,
-                "handleRequest"
-            ).mockResolvedValue(new Response("ok", { status: 200 }));
             const res = await app.request(
                 "/mcp",
                 {
                     method: "POST",
                     headers: {
                         "content-type": "application/json",
+                        accept: "application/json, text/event-stream",
                         "OpenAI-Ephemeral-User-Id": ephemeralId,
                         "CF-Connecting-IP": "203.0.113.7",
                     },
-                    body: "{}",
+                    body: LIST_TOOLS,
                 },
                 makeEnv({ MCP_RATE_LIMITER: { limit } })
             );
@@ -314,10 +320,6 @@ describe("rate limiting", () => {
 
     it("keys the rate limit by the client IP when present", async () => {
         const limit = vi.fn<LimiterMock>().mockResolvedValue({ success: true });
-        vi.spyOn(
-            StreamableHTTPTransport.prototype,
-            "handleRequest"
-        ).mockResolvedValue(new Response("ok", { status: 200 }));
         const env = makeEnv({ MCP_RATE_LIMITER: { limit } });
         const res = await app.request(
             "/mcp",
@@ -325,9 +327,10 @@ describe("rate limiting", () => {
                 method: "POST",
                 headers: {
                     "content-type": "application/json",
+                    accept: "application/json, text/event-stream",
                     "CF-Connecting-IP": "203.0.113.7",
                 },
-                body: "{}",
+                body: LIST_TOOLS,
             },
             env
         );
@@ -340,7 +343,13 @@ describe("rate limiting", () => {
         const env = makeEnv({ MCP_RATE_LIMITER: { limit } });
         const res = await app.request(
             "/mcp",
-            { method: "OPTIONS", headers: { origin: "https://example.com" } },
+            {
+                method: "OPTIONS",
+                headers: {
+                    origin: "https://example.com",
+                    "Access-Control-Request-Method": "POST",
+                },
+            },
             env
         );
         expect(res.status).toBe(204);
@@ -349,48 +358,40 @@ describe("rate limiting", () => {
 });
 
 describe("MCP transport", () => {
-    it("passes the transport response through byte-for-byte", async () => {
-        const sseBody =
-            'event: message\ndata: {"jsonrpc":"2.0","id":1,"result":{"x":"\\uD55C"}}\n\n';
-        const handleRequestSpy = vi
-            .spyOn(StreamableHTTPTransport.prototype, "handleRequest")
-            .mockResolvedValue(
-                new Response(sseBody, {
-                    status: 200,
-                    headers: { "Content-Type": "text/event-stream" },
-                })
-            );
-        try {
-            const res = await app.request(
-                "/mcp",
+    it.each([
+        { mode: "legacy", era: /^2025-/ },
+        { mode: "auto", era: /^2026-07-28$/ },
+    ] as const)("serves the tools to $mode clients", async ({ mode, era }) => {
+        const client = new Client(
+            { name: "test-client", version: "0.0.0" },
+            { versionNegotiation: { mode } }
+        );
+        await client.connect(
+            new StreamableHTTPClientTransport(
+                new URL("https://worker.test/mcp"),
                 {
-                    method: "POST",
-                    headers: { "content-type": "application/json" },
-                    body: "{}",
-                },
-                makeEnv()
-            );
-            expect(res.status).toBe(200);
-            expect(res.headers.get("Content-Type")).toBe("text/event-stream");
-            expect(await res.text()).toBe(sseBody);
-        } finally {
-            handleRequestSpy.mockRestore();
-        }
+                    fetch: async (url, init) =>
+                        app.request(url, init, makeEnv()),
+                }
+            )
+        );
+        expect(client.getNegotiatedProtocolVersion()).toMatch(era);
+        expect(client.getServerCapabilities()?.tools?.listChanged).toBe(false);
+        const { tools } = await client.listTools();
+        expect(tools.map((tool) => tool.name)).toEqual([
+            "search_drugs",
+            "read_drug_detail",
+        ]);
+        await client.close();
     });
 
-    it("rejects GET with 405 so clients fall back to stateless POST", async () => {
-        const handleRequestSpy = vi.spyOn(
-            StreamableHTTPTransport.prototype,
-            "handleRequest"
-        );
+    // The server is stateless: 405 tells clients to fall back to plain POST.
+    it.each(["GET", "DELETE"])("rejects %s with 405", async (method) => {
         const res = await app.request(
-            "/mcp",
-            { method: "GET", headers: { Accept: "text/event-stream" } },
+            "https://worker.test/mcp",
+            { method, headers: { Accept: "text/event-stream" } },
             makeEnv()
         );
         expect(res.status).toBe(405);
-        // The transport must not be invoked for the rejected GET.
-        expect(handleRequestSpy).not.toHaveBeenCalled();
-        handleRequestSpy.mockRestore();
     });
 });

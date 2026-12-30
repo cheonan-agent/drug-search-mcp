@@ -1,7 +1,0 @@
-dist
-dist-ts
-node_modules
-coverage
-.cache
-*.log
-pnpm-lock.yaml

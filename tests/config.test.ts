@@ -1,30 +1,28 @@
 import { describe, expect, it } from "vitest";
-import wranglerConfig from "../wrangler.jsonc?raw";
+
+import config from "~/cloudflare.config.ts?raw";
+import packageJson from "~/package.json?raw";
+// oxlint-disable-next-line import/default -- `?raw` imports are strings.
+import cfScript from "~/scripts/cf.ts?raw";
 
 // The privacy policy discloses that persistent application observability and
-// Wrangler usage telemetry are disabled. These tests pin the exact active
-// config values while tolerating whitespace and commented-out lines, so a
+// CLI usage telemetry are disabled. These tests pin the active values, so a
 // commented example can never satisfy the assertions.
-const activeConfig = wranglerConfig
-    .replace(/^\s*\/\/.*$/gm, "")
-    .replace(/\/\*[\s\S]*?\*\//g, "");
+const activeConfig = config.replaceAll(/^\s*\/\/.*$/gm, "");
 
-describe("wrangler.jsonc observability disclosure", () => {
-    it("sets send_metrics to false exactly once", () => {
+describe("privacy policy disclosures", () => {
+    it("disables observability exactly once", () => {
         const matches = [
             ...activeConfig.matchAll(
-                /^\s*"send_metrics"\s*:\s*(true|false)\s*,?\s*(?:\/\/.*)?$/gm
+                /observability:\s*\{\s*enabled:\s*(true|false),?\s*\}/g
             ),
         ];
         expect(matches.map((match) => match[1])).toEqual(["false"]);
     });
 
-    it("disables observability exactly once", () => {
-        const matches = [
-            ...activeConfig.matchAll(
-                /"observability"\s*:\s*\{[^{}]*"enabled"\s*:\s*(true|false)[^{}]*\}/g
-            ),
-        ];
-        expect(matches.map((match) => match[1])).toEqual(["false"]);
+    it("runs every cf command with telemetry turned off", () => {
+        expect(cfScript).toContain('CF_SEND_TELEMETRY: "false"');
+        // Scripts must go through scripts/cf.ts, never call cf directly.
+        expect(packageJson).not.toMatch(/"cf |&& cf /);
     });
 });

@@ -1,8 +1,13 @@
 import { z } from "zod";
 
-export interface Bindings {
+export type Env = {
     MFDS_SERVICE_KEY: string;
-}
+    MCP_RATE_LIMITER: RateLimit;
+    OPENAI_APPS_CHALLENGE?: string | undefined;
+};
+export type HonoEnv = {
+    Bindings: Env;
+};
 
 // --- Easy Drug (e약은요) API Types ---
 

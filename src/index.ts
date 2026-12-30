@@ -1,8 +1,11 @@
-import { createMcpServer, type McpBindings } from "./route";
-import { StreamableHTTPTransport } from "@hono/mcp";
+import { createMcpHandler } from "@modelcontextprotocol/server";
 import { Hono } from "hono";
-import privacyText from "../legal/privacy.md?raw";
-import termsText from "../legal/terms.md?raw";
+
+import { createMcpServer } from "@/route";
+import type { HonoEnv } from "@/types";
+import { cors } from "@/utils/cors";
+import privacyText from "~/legal/privacy.md?raw";
+import termsText from "~/legal/terms.md?raw";
 
 /**
  * @fileoverview
@@ -11,11 +14,6 @@ import termsText from "../legal/terms.md?raw";
  * Don't make this file too large. If you need to add more routes, create
  * separate route files and import them here.
  */
-
-export interface WorkerBindings extends McpBindings {
-    MCP_RATE_LIMITER: RateLimit;
-    OPENAI_APPS_CHALLENGE?: string;
-}
 
 export const PRIVACY_TEXT = privacyText;
 
@@ -48,28 +46,8 @@ function jsonRpcRequestId(bodyText: string): unknown {
     return null;
 }
 
-const app = new Hono<{ Bindings: WorkerBindings }>()
-    .use("*", async (c, next) => {
-        // CORS allow all
-        const requestedOrigin = c.req.header("Origin");
-        if (requestedOrigin) {
-            c.header("Access-Control-Allow-Origin", requestedOrigin);
-        }
-        c.header(
-            "Access-Control-Allow-Methods",
-            "GET, POST, PUT, DELETE, PATCH"
-        );
-        const requestedHeaders = c.req.header("Access-Control-Request-Headers");
-        if (requestedHeaders) {
-            c.header("Access-Control-Allow-Headers", requestedHeaders);
-            c.header("Access-Control-Expose-Headers", requestedHeaders);
-        }
-        if (c.req.method === "OPTIONS") {
-            c.status(204);
-            return c.newResponse(null);
-        }
-        return next();
-    })
+const app = new Hono<HonoEnv>()
+    .use("*", cors)
     .use("/mcp", async (c, next) => {
         // Rate limit MCP JSON-RPC POSTs. Only POST is charged: the GET stream
         // is rejected with 405 before the transport and DELETE/OPTIONS are
@@ -89,7 +67,7 @@ const app = new Hono<{ Bindings: WorkerBindings }>()
             c.req.header("CF-Connecting-IP")?.trim() ||
             "anonymous";
         const outcome = await c.env.MCP_RATE_LIMITER.limit({
-            key: "mcp:" + userKey,
+            key: `mcp:${userKey}`,
         });
         if (!outcome.success) {
             c.header("Retry-After", "60");
@@ -108,25 +86,14 @@ const app = new Hono<{ Bindings: WorkerBindings }>()
         }
         return next();
     })
-    .get("/mcp", (c) => {
-        // The server is stateless: requests are handled per-request, so no
-        // persistent SSE stream is provided. Clients (per the MCP Streamable
-        // HTTP spec) treat a 405 on GET as "SSE stream not supported" and fall
-        // back to stateless POST, which is the path this deployment supports.
-        return c.body(null, 405);
-    })
-    .all("/mcp", async (c) => {
-        const mcpServer = createMcpServer(c.env, {
-            cache: caches.default,
-            cacheOrigin: new URL(c.req.url).origin,
-            waitUntil: (promise) => c.executionCtx.waitUntil(promise),
-        });
-        const transport = new StreamableHTTPTransport();
-        await mcpServer.connect(transport);
-        // Pass the transport response through untouched: JSON/SSE body bytes,
-        // streaming, status, and headers must not be regenerated.
-        return await transport.handleRequest(c);
-    })
+    .all("/mcp", (c) =>
+        createMcpHandler(() =>
+            createMcpServer(c.env, {
+                cache: caches.default,
+                cacheOrigin: new URL(c.req.url).origin,
+            })
+        ).fetch(c.req.raw)
+    )
     .get("/.well-known/openai-apps-challenge", (c) => {
         const token = c.env.OPENAI_APPS_CHALLENGE?.trim();
         if (!token) {

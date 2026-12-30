@@ -4,10 +4,10 @@ A Model Context Protocol (MCP) server for searching Korean drug information usin
 
 ## Features
 
-- **MCP SDK** for building MCP servers with `@modelcontextprotocol/sdk`
+- **MCP SDK** for building MCP servers with `@modelcontextprotocol/server`
 - **Hono** web framework for HTTP transport
 - **Zod** schema validation
-- Ready for Cloudflare Workers with Wrangler
+- Ready for Cloudflare Workers with the cf CLI
 - Vitest for testing
 
 ## MCP Tools
@@ -128,7 +128,7 @@ MCP URL: `https://drug-search-mcp.condev.workers.dev/mcp`
 Deploy to Cloudflare Workers:
 
 ```bash
-pnpm deploy
+pnpm run deploy
 ```
 
 ## License

@@ -1,4 +1,5 @@
 import { afterEach, assert, describe, expect, it, vi } from "vitest";
+
 import {
     getPermissionDrugDetail,
     searchEasyDrugs,
@@ -7,6 +8,7 @@ import {
     transformPermissionToDetail,
 } from "@/api";
 import { PermissionDrugDetailItemSchema } from "@/types";
+
 import {
     EASY_DRUG_ITEM,
     PERMISSION_DETAIL_ITEM,
