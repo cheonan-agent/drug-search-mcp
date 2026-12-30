@@ -1,10 +1,10 @@
 import type { MfdsEnvelope } from "./mfds";
 
-// Captured verbatim from the public MFDS APIs on 2026-08-05 with a valid
-// service key. Bodies only (no key, no request URL). Korean text is asserted
-// to round-trip intact by tests/api.test.ts; the detail item's NB_DOC_DATA
-// (48 KB) is omitted for size — tests/markdowntestdata/a.xml covers the real
-// NB document structure.
+// Captured verbatim from the public MFDS APIs on 2026-12-30 (PermissionInfo
+// service version 08) with a valid service key. Bodies only (no key, no request
+// URL). Korean text is asserted to round-trip intact by tests/api.test.ts; the
+// detail item's NB_DOC_DATA (66 KB) is omitted for size —
+// tests/markdowntestdata/a.xml covers the real NB document structure.
 
 export const upstreamEasyDrugList: MfdsEnvelope = {
     header: {
@@ -143,7 +143,7 @@ export const upstreamPermissionDetailItem: Record<string, unknown> = {
     CHART: "흰색의 장방형 필름코팅 정제",
     BAR_CODE: "8806469020601,8806469020618",
     MATERIAL_NAME:
-        "총량 : 1정 (약 519mg 중)-약물층1|성분명 : 메틸페니데이트염산염|분량 : 7.52|단위 : 밀리그램|규격 : 별규|성분정보 : |비고 : ;총량 : 1정 (약 519mg 중)-약물층2|성분명 : 메틸페니데이트염산염|분량 : 20.48|단위 : 밀리그램|규격 : 별규|성분정보 : |비고 : ;총량 : 1정 (약 519mg 중)-약물코팅층|성분명 : 메틸페니데이트염산염|분량 : 8.00|단위 : 밀리그램|규격 : 별규|성분정보 : |비고 :",
+        "총량 : 1정 (약 519mg 중)|성분명 : 메틸페니데이트염산염|분량 : 7.52|단위 : 밀리그램|규격 : 별규|성분정보 : ;총량 : 1정 (약 519mg 중)|성분명 : 메틸페니데이트염산염|분량 : 20.48|단위 : 밀리그램|규격 : 별규|성분정보 : ;총량 : 1정 (약 519mg 중)|성분명 : 메틸페니데이트염산염|분량 : 8.00|단위 : 밀리그램|규격 : 별규|성분정보 :",
     EE_DOC_ID: "HTTPS://NEDRUG.MFDS.GO.KR/PBP/CMN/PDFDOWNLOAD/201501271/EE",
     UD_DOC_ID: "HTTPS://NEDRUG.MFDS.GO.KR/PBP/CMN/PDFDOWNLOAD/201501271/UD",
     NB_DOC_ID: "HTTPS://NEDRUG.MFDS.GO.KR/PBP/CMN/PDFDOWNLOAD/201501271/NB",
@@ -161,10 +161,10 @@ export const upstreamPermissionDetailItem: Record<string, unknown> = {
     INDUTY_TYPE: "마약류수출입업자",
     CANCEL_DATE: null,
     CANCEL_NAME: "정상",
-    CHANGE_DATE: "20241024",
+    CHANGE_DATE: "20260806",
     NARCOTIC_KIND_CODE: "향정",
     GBN_NAME:
-        "사용상의 주의사항, 2024-10-24/사용상의 주의사항, 2023-07-20/사용상의 주의사항, 2022-05-27/사용상주의사항변경(부작용포함), 2021-03-23/사용상주의사항변경(부작용포함), 2020-09-21/사용상주의사항변경(부작용포함), 2020-03-31/사용상주의사항변경(부작용포함), 2019-07-22/사용상주의사항변경(부작용포함), 2018-03-09/사용상주의사항변경(부작용포함), 2017-10-24/사용상주의사항변경(부작용포함), 2016-05-27",
+        "사용상의 주의사항, 2026-08-06/사용상의 주의사항, 2024-10-24/사용상의 주의사항, 2023-07-20/사용상의 주의사항, 2022-05-27/사용상주의사항변경(부작용포함), 2021-03-23/사용상주의사항변경(부작용포함), 2020-09-21/사용상주의사항변경(부작용포함), 2020-03-31/사용상주의사항변경(부작용포함), 2019-07-22/사용상주의사항변경(부작용포함), 2018-03-09/사용상주의사항변경(부작용포함), 2017-10-24/사용상주의사항변경(부작용포함), 2016-05-27",
     TOTAL_CONTENT:
         "1정 (약 519mg 중)-약물층1/1정 (약 519mg 중)-약물층2/1정 (약 519mg 중)-방출층/1정 (약 519mg 중)-멤브레인층/1정 (약 519mg 중)-약물코팅층/1정 (약 519mg 중)-색소코팅층/1정 (약 519mg 중)-투명코팅층",
     EE_DOC_DATA:
@@ -182,4 +182,6 @@ export const upstreamPermissionDetailItem: Record<string, unknown> = {
     MAIN_INGR_ENG: "Methylphenidate Hydrochloride",
     BIZRNO: "1208111440",
     RARE_DRUG_YN: "N",
+    DATA_PROTECT_START_DATE: null,
+    DATA_PROTECT_END_DATE: null,
 };

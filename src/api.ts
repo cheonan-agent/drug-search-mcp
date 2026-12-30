@@ -14,7 +14,7 @@ import { xmlToMarkdown } from "./xmltools";
 const EASY_DRUG_BASE_URL =
     "https://apis.data.go.kr/1471000/DrbEasyDrugInfoService/getDrbEasyDrugList";
 const PERMISSION_BASE_URL =
-    "https://apis.data.go.kr/1471000/DrugPrdtPrmsnInfoService07";
+    "https://apis.data.go.kr/1471000/DrugPrdtPrmsnInfoService08";
 
 const REQUEST_TIMEOUT_MS = 8_000;
 
@@ -220,7 +220,7 @@ export async function searchPermissionDrugs(
     if (query.item_ingr_name)
         params.append("item_ingr_name", query.item_ingr_name);
 
-    const url = `${PERMISSION_BASE_URL}/getDrugPrdtPrmsnInq07?${params.toString()}`;
+    const url = `${PERMISSION_BASE_URL}/getDrugPrdtPrmsnInq08?${params.toString()}`;
     const data = await fetchJson(
         url,
         PermissionDrugListResponseSchema,
@@ -245,7 +245,7 @@ export async function getPermissionDrugDetail(
     if (query.item_seq) params.append("item_seq", query.item_seq);
     else if (query.item_name) params.append("item_name", query.item_name);
 
-    const url = `${PERMISSION_BASE_URL}/getDrugPrdtPrmsnDtlInq06?${params.toString()}`;
+    const url = `${PERMISSION_BASE_URL}/getDrugPrdtPrmsnDtlInq08?${params.toString()}`;
     const data = await fetchJson(
         url,
         PermissionDrugDetailResponseSchema,

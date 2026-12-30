@@ -3,8 +3,8 @@ import { vi } from "vitest";
 export const SERVICE_KEY = "test-service-key";
 
 export const EASY_DRUG_LIST_PATH = "getDrbEasyDrugList";
-export const PERMISSION_LIST_PATH = "getDrugPrdtPrmsnInq07";
-export const PERMISSION_DETAIL_PATH = "getDrugPrdtPrmsnDtlInq06";
+export const PERMISSION_LIST_PATH = "getDrugPrdtPrmsnInq08";
+export const PERMISSION_DETAIL_PATH = "getDrugPrdtPrmsnDtlInq08";
 
 export interface MfdsEnvelope {
     header: { resultCode: string; resultMsg: string };
