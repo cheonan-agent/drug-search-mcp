@@ -1,12 +1,13 @@
+import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { afterEach, assert, describe, expect, it, vi } from "vitest";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+
 import { createMcpServer } from "@/route";
 import {
     DISCLAIMER,
     readDrugDetailOutputSchema,
     searchDrugsOutputSchema,
 } from "@/schema";
+
 import {
     EASY_DRUG_ITEM,
     EASY_DRUG_LIST_PATH,

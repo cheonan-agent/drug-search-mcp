@@ -1,11 +1,12 @@
 import { deepStrictEqual } from "node:assert/strict";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import type * as z from "zod";
-import type { searchDrugsOutputSchema } from "./src/schema.ts";
+import {
+    Client,
+    StreamableHTTPClientTransport,
+} from "@modelcontextprotocol/client";
+import { searchDrugsOutputSchema } from "./src/schema.ts";
 
 function assert(
-    condition: any,
+    condition: unknown,
     message: string = "Assertion failed"
 ): asserts condition {
     if (!condition) {
@@ -20,7 +21,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function textContent(result: unknown): string {
     assert(isRecord(result), "expected a tool result object");
     assert(Array.isArray(result.content), "expected content array");
-    const first = result.content[0];
+    const first: unknown = result.content[0];
     assert(
         isRecord(first) && typeof first.text === "string",
         "expected text content"
@@ -43,9 +44,7 @@ console.log("search_drugs:", JSON.stringify(searchResult, null, 2));
 assert(isRecord(searchResult), "unexpected search result");
 assert(searchResult.isError !== true, "search_drugs returned isError");
 const searchText = textContent(searchResult);
-const searchOutput: z.output<typeof searchDrugsOutputSchema> =
-    JSON.parse(searchText);
-assert(Array.isArray(searchOutput.results), "search results is not an array");
+const searchOutput = searchDrugsOutputSchema.parse(JSON.parse(searchText));
 // 검색 결과에서 첫 번째 id 추출
 const firstId = searchOutput.results[0]?.id;
 assert(

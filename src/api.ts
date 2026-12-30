@@ -1,4 +1,5 @@
 import * as z from "zod";
+
 import {
     type DrugDetail,
     type DrugSummary,
@@ -25,7 +26,6 @@ export interface ApiRequestOptions {
     cache?: Cache;
     cacheOrigin?: string;
     cacheTtlSeconds?: number;
-    waitUntil?: (promise: Promise<unknown>) => void;
 }
 
 /**
@@ -203,7 +203,7 @@ export async function searchEasyDrugs(
     options: ApiRequestOptions = {}
 ): Promise<z.infer<typeof EasyDrugItemSchema>[]> {
     const params = new URLSearchParams({
-        serviceKey: serviceKey,
+        serviceKey,
         type: "json",
         numOfRows: "10",
         pageNo: "1",
@@ -233,7 +233,7 @@ export async function searchPermissionDrugs(
     options: ApiRequestOptions = {}
 ): Promise<z.infer<typeof PermissionDrugListItemSchema>[]> {
     const params = new URLSearchParams({
-        serviceKey: serviceKey,
+        serviceKey,
         type: "json",
         numOfRows: "10",
         pageNo: "1",
@@ -260,7 +260,7 @@ export async function getPermissionDrugDetail(
     options: ApiRequestOptions = {}
 ): Promise<z.infer<typeof PermissionDrugDetailItemSchema> | null> {
     const params = new URLSearchParams({
-        serviceKey: serviceKey,
+        serviceKey,
         type: "json",
         numOfRows: "1",
         pageNo: "1",

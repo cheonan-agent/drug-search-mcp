@@ -320,10 +320,10 @@ function decodeEntities(s: string): string {
     // First pass: decode numeric and named entities
     let result = s.replace(
         /&(?:#(\d+)|#x([\da-fA-F]+)|([a-zA-Z]\w*));/g,
-        (orig, dec, hex, name) => {
+        (orig: string, dec?: string, hex?: string, name?: string) => {
             if (dec) return String.fromCodePoint(parseInt(dec, 10));
             if (hex) return String.fromCodePoint(parseInt(hex, 16));
-            return NAMED_ENTITIES[name] ?? orig;
+            return NAMED_ENTITIES[name ?? ""] ?? orig;
         }
     );
     // Second pass: decode any remaining HTML entities that might be double-encoded
@@ -527,8 +527,7 @@ function parseHtmlTable(html: string, opts: Options): string {
         return [
             "<table>",
             ...matrix.map(
-                (row) =>
-                    "<tr>" + row.map((c) => `<td>${c}</td>`).join("") + "</tr>"
+                (row) => `<tr>${row.map((c) => `<td>${c}</td>`).join("")}</tr>`
             ),
             "</table>",
         ].join("\n");
@@ -538,21 +537,17 @@ function parseHtmlTable(html: string, opts: Options): string {
     // Calculate widths based on content, but cap at reasonable max
 
     const pipeRow = (cells: string[]): string =>
-        "| " +
-        Array.from({ length: cols }, (_, i) => {
+        `| ${Array.from({ length: cols }, (_, i) => {
             const content = (cells[i] ?? "").trim();
             // Don't pad excessively - just add minimal spacing
             return content;
-        }).join(" | ") +
-        " |";
+        }).join(" | ")} |`;
 
     const sepRow = (): string =>
-        "| " +
-        Array.from({ length: cols }, (_, i) => {
+        `| ${Array.from({ length: cols }, (_, i) => {
             const w = Math.max(3, (matrix[0]?.[i] ?? "").trim().length);
             return "-".repeat(w);
-        }).join(" | ") +
-        " |";
+        }).join(" | ")} |`;
 
     const firstRow = matrix[0] ?? [];
     return [pipeRow(firstRow), sepRow(), ...matrix.slice(1).map(pipeRow)].join(
@@ -615,10 +610,10 @@ function renderTable(node: ElementNode, opts: Options): string {
     );
 
     const row = (cells: string[]): string =>
-        "| " + cells.map((c) => (c ?? "").trim()).join(" | ") + " |";
+        `| ${cells.map((c) => (c ?? "").trim()).join(" | ")} |`;
 
     const sep = (): string =>
-        "| " + widths.map((w) => "-".repeat(w)).join(" | ") + " |";
+        `| ${widths.map((w) => "-".repeat(w)).join(" | ")} |`;
 
     return [row(header), sep(), ...matrix.slice(1).map(row)].join("\n");
 }

@@ -21,44 +21,41 @@
     "scripts": {
         "dev": "vite dev",
         "build": "vite build",
-        "cf-typegen": "wrangler types --env-interface CloudflareBindings",
-        "format": "prettier --write . --cache --cache-location node_modules/.cache/prettier --list-different",
-        "lint": "oxlint . --fix",
+        "cf-typegen": "cf workers types",
+        "format": "oxfmt --write .",
+        "format:check": "oxfmt --check .",
+        "lint": "pnpm run lint:check --fix",
         "lint:check": "oxlint .",
         "postinstall": "pnpm run cf-typegen && simple-git-hooks",
-        "pre-commit": "pnpm run format && pnpm run lint && pnpm run test && git add -u",
-        "test": "vitest run",
-        "deploy": "pnpm run build && wrangler deploy",
-        "inspector": "pnpx @modelcontextprotocol/inspector --transport http --server-url 'http://localhost:5173/mcp'"
+        "check": "pnpm run format && pnpm run lint && pnpm run test",
+        "test": "node scripts/vitest.ts run",
+        "deploy": "pnpm run build && cf deploy --prebuilt",
+        "inspect": "node scripts/inspect.ts",
+        "e2e:inspector": "node scripts/e2e-inspector.ts"
     },
     "engines": {
-        "node": ">=20"
+        "node": ">=26"
     },
     "dependencies": {
-        "@hono/mcp": "^0.2.5",
-        "@hono/standard-validator": "^0.2.2",
-        "@modelcontextprotocol/sdk": "^1.29.0",
-        "@scalar/hono-api-reference": "^0.10.14",
-        "hono": "^4.12.18",
-        "hono-openapi": "^1.3.0",
-        "zod": "^4.4.3"
+        "@modelcontextprotocol/server": "^2.6.0",
+        "hono": "^5.0.6",
+        "zod": "^4.6.7"
     },
     "devDependencies": {
-        "@cloudflare/vite-plugin": "^1.36.3",
-        "@cloudflare/vitest-pool-workers": "^0.16.3",
-        "@types/node": "^25.6.2",
-        "@vitest/coverage-istanbul": "^4.1.5",
-        "cross-env": "^10.1.0",
-        "globals": "^17.6.0",
-        "oxlint": "^1.63.0",
-        "oxlint-tsgolint": "^0.22.1",
-        "prettier": "^3.8.3",
-        "simple-git-hooks": "^2.13.1",
-        "typescript": "~6.0.3",
-        "typescript-eslint": "^8.59.2",
-        "vite": "^8.0.11",
-        "vitest": "^4.1.5",
-        "wrangler": "^4.90.0"
+        "@cloudflare/vite-plugin": "^2.2.3",
+        "@cloudflare/vitest-plugin": "^1.13.2",
+        "@concertypin/config": "^0.5.1",
+        "@modelcontextprotocol/client": "^2.6.0",
+        "@types/node": "^26.6.12",
+        "@vitest/coverage-v8": "^5.1.2",
+        "cf": "^1.4.0",
+        "oxfmt": "^0.85.0",
+        "oxlint": "^1.100.0",
+        "oxlint-tsgolint": "^7.1.2000",
+        "simple-git-hooks": "^2.14.0",
+        "typescript": "~7.1.2",
+        "vite": "^8.4.6",
+        "vitest": "^5.1.2"
     },
-    "packageManager": "pnpm@10.17.1+sha512.17c560fca4867ae9473a3899ad84a88334914f379be46d455cbf92e5cf4b39d34985d452d2583baf19967fa76cb5c17bc9e245529d0b98745721aa7200ecaf7a"
+    "packageManager": "pnpm@12.31.0"
 }

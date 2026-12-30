@@ -1,6 +1,6 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { type CallToolResult, McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod";
+
 import {
     getPermissionDrugDetail,
     searchEasyDrugs,
@@ -11,7 +11,6 @@ import {
     transformPermissionToDetail,
     type ApiRequestOptions,
 } from "./api";
-import type { DrugDetail, DrugSummary } from "./types";
 import {
     DISCLAIMER,
     readDrugDetailInputSchema,
@@ -19,15 +18,11 @@ import {
     searchDrugsInputSchema,
     searchDrugsOutputSchema,
 } from "./schema";
-
-export interface McpBindings {
-    MFDS_SERVICE_KEY: string;
-}
+import type { DrugDetail, DrugSummary, Env } from "./types";
 
 export interface McpRuntime {
-    cache?: Cache;
-    cacheOrigin?: string;
-    waitUntil?: (promise: Promise<unknown>) => void;
+    cache: Cache;
+    cacheOrigin: string;
 }
 
 const SEARCH_CACHE_TTL_SECONDS = 86_400; // 24 hours
@@ -73,22 +68,27 @@ function detailSuccess(detail: DrugDetail): CallToolResult {
  * @param runtime - Optional cache/transport runtime options
  */
 export function createMcpServer(
-    bindings: McpBindings,
-    runtime: McpRuntime = {}
+    bindings: Pick<Env, "MFDS_SERVICE_KEY">,
+    runtime?: McpRuntime
 ): McpServer {
     const apiKey = bindings.MFDS_SERVICE_KEY;
 
     const apiOptions = (cacheTtlSeconds: number): ApiRequestOptions => ({
-        cache: runtime.cache,
-        cacheOrigin: runtime.cacheOrigin,
+        ...runtime,
         cacheTtlSeconds,
-        waitUntil: runtime.waitUntil,
     });
 
-    const app = new McpServer({
-        name: "Korea Drug Info MCP Server",
-        version: "1.0.0",
-    });
+    const app = new McpServer(
+        {
+            name: "Korea Drug Info MCP Server",
+            version: "1.0.0",
+        },
+        {
+            // The handler lives for one request, so change notifications can
+            // never be sent. Don't advertise them.
+            capabilities: { tools: { listChanged: false } },
+        }
+    );
 
     // Tool: search_drugs
 

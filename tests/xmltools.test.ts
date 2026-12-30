@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { xmlToMarkdown } from "../src/xmltools";
+
+import { xmlToMarkdown } from "@/xmltools";
 
 // Import XML files as raw strings
 import aXml from "./markdowntestdata/a.xml?raw";

@@ -1,5 +1,6 @@
-import { DrugDetailSchema, DrugSummarySchema } from "./types";
 import * as z from "zod";
+
+import { DrugDetailSchema, DrugSummarySchema } from "./types";
 
 export const DISCLAIMER =
     "Notice: Drug information is from public MFDS (Korean Ministry of Food and Drug Safety) data for general reference only and is not medical advice. Consult a qualified doctor or pharmacist before making medication decisions.";
