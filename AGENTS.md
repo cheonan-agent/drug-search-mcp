@@ -53,4 +53,4 @@ This project uses pnpm.
 This project uses the `cf` CLI and the Cloudflare Vite plugin for Workers development and deployment.
 Configuration is in `cloudflare.config.ts`. Binding and runtime types are generated into `.cloudflare/types`.
 
-Run cf through `scripts/cf.ts`, which turns off usage telemetry. `legal/privacy.md` promises this, and also that observability stays disabled in `cloudflare.config.ts`.
+Keep observability disabled in `cloudflare.config.ts`. `legal/privacy.md` states that it is off.
