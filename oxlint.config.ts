@@ -20,8 +20,6 @@ export default defineConfig({
         "**/.cache/**",
         "**/.vscode/**",
         "**/.git/**",
-        // Broken on purpose; `lint:canary` lints these.
-        "tests/lint-canary/**",
     ],
     extends: [baseConfig()],
     rules: {
